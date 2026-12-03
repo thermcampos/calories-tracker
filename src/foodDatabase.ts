@@ -52,6 +52,7 @@ export const foodDatabase: FoodItem[] = [
   { name: 'Barra de caramelo e chocolate Bold', nameEn: 'Caramelo and chocolate bar Bold', info: { calories: 348, protein: 30, fat: 16, carbs: 28, fiber: 10, category: 'carbs', alkaline: false, bestFor: ['breakfast', 'brunch', 'snacks'] } },
   { name: 'Barra de castanhas, amendoim e frutas Nuts', nameEn: 'Nuts, peanuts and fruits bar', info: { calories: 470, protein: 16, fat: 30, carbs: 34, fiber: 12, category: 'carbs', alkaline: false, bestFor: ['breakfast', 'brunch', 'snacks'] } },
   { name: 'Barra de Proteína Vegana Growth', nameEn: 'Growth Vegan Protein Bar', info: { calories: 400, protein: 25, fat: 22, carbs: 25, fiber: 8, category: 'carbs', alkaline: false, bestFor: ['breakfast', 'brunch', 'snacks'] } },
+  { name: 'Barra de Proteína Vegana Baunilha, Bio2', nameEn: 'Bio2, Vanilla Vegan Protein Bar', info: { calories: 444, protein: 24, fat: 19.8, carbs: 40, fiber: 5.55, category: 'carbs', alkaline: false, bestFor: ['breakfast', 'brunch', 'snacks'] } },
   { name: 'Batata baroa, cozida', nameEn: 'Cooked Baroa Potato', info: { calories: 80, protein: 0.9, fat: 0.2, carbs: 18.9, fiber: 1.8, category: 'carbs', alkaline: true, bestFor: ['lunch', 'dinner'] } },
   { name: 'Batata doce, assada', nameEn: 'Sweet Potato, baked', info: { calories: 90, protein: 2.0, fat: 0.1, carbs: 20.7, fiber: 3.3, category: 'carbs', alkaline: true, bestFor: ['lunch', 'dinner'] } },
   { name: 'Batata doce, cozida', nameEn: 'Sweet Potato, boiled', info: { calories: 77, protein: 0.6, fat: 0.1, carbs: 18.4, fiber: 2.2, category: 'carbs', alkaline: true, bestFor: ['lunch', 'dinner'] } },
@@ -124,6 +125,7 @@ export const foodDatabase: FoodItem[] = [
   
   // Coffees
   { name: 'Café Latte Aveia Nude', nameEn: 'Latte Coffee Oat Nude', info: { calories: 130, protein: 2.3, fat: 6.4, carbs: 14, fiber: 1.5, category: 'dairy', alkaline: false, bestFor: ['breakfast', 'brunch', 'snacks'] } },
+  { name: 'SuperCoffee Original To Go', nameEn: 'SuperCoffee Original To Go', info: { calories: 490, protein: 20, fat: 40, carbs: 13, fiber: 3, category: 'dairy', alkaline: false, bestFor: ['breakfast', 'brunch', 'snacks'] } },
   
   // Low carb
   { name: 'Abóbora Cabotian, crua', nameEn: 'Cabotian Pumpkin, raw', info: { calories: 39, protein: 1.7, fat: 0.5, carbs: 8.4, fiber: 2.2, category: 'low carb', alkaline: true, bestFor: ['lunch', 'dinner'] } },
