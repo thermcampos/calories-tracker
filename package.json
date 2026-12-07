@@ -14,14 +14,14 @@
   "license": "ISC",
   "description": "",
   "devDependencies": {
-    "oxlint": "^1.94.0",
+    "oxlint": "^1.95.0",
     "typescript": "^7.0.2",
-    "vite": "^8.3.8",
+    "vite": "^8.4.0",
     "vite-plugin-pwa": "^2.0.0",
     "workbox-window": "^7.4.1"
   },
   "dependencies": {
-    "appwrite": "^29.3.1",
+    "appwrite": "^29.5.0",
     "sweetalert": "^2.1.2"
   }
 }
