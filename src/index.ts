@@ -2470,8 +2470,9 @@ async function loadFoodEntries(date: Date) {
       if (activeGoal.proteinGoal && parseInt(activeGoal.proteinGoal) > 0) {
         let percent = '';
         if (bodyWeight > 0) {
-          const proteinPerKg = Math.round((parseInt(activeGoal.proteinGoal) / bodyWeight) * 10) / 10;
-          percent = ` (${proteinPerKg} g/kg)`;
+          const proteinPerKgGoal = Math.round((parseInt(activeGoal.proteinGoal) / bodyWeight) * 10) / 10;
+          const proteinPerKgReached = Math.round((parseFloat(getDivById('proteinValue').textContent) / bodyWeight) * 10) / 10;
+          percent = ` (${proteinPerKgReached} of ${proteinPerKgGoal} g/kg)`;
         }
         getDivById('proteinGoalText').textContent = `of ${activeGoal.proteinGoal}${percent}`;
         getDivById('proteinGoalText').classList.remove('hidden');
@@ -2487,8 +2488,9 @@ async function loadFoodEntries(date: Date) {
       if (activeGoal.carboGoal && parseInt(activeGoal.carboGoal) > 0) {
         let percent = '';
         if (bodyWeight > 0) {
-          const carboPerKg = Math.round((parseInt(activeGoal.carboGoal) / bodyWeight) * 10) / 10;
-          percent = ` (${carboPerKg} g/kg)`;
+          const carboPerKgGoal = Math.round((parseInt(activeGoal.carboGoal) / bodyWeight) * 10) / 10;
+          const carboPerKgReached = Math.round((parseFloat(getDivById('carboValue').textContent) / bodyWeight) * 10) / 10;
+          percent = ` (${carboPerKgReached} of ${carboPerKgGoal} g/kg)`;
         }
         getDivById('carboGoalText').textContent = `of ${activeGoal.carboGoal}${percent}`;
         getDivById('carboGoalText').classList.remove('hidden');
