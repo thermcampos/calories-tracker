@@ -88,6 +88,7 @@ export const foodDatabase: FoodItem[] = [
   { name: 'Tâmara desidratada', nameEn: 'Dried Date', info: { calories: 230, protein: 0.3, fat: 33, carbs: 63.3, fiber: 7, category: 'carbs', alkaline: false, bestFor: ['breakfast', 'brunch', 'snacks'] } },
   { name: 'Tortelete de mousse chocolate zero Quiero Café', nameEn: 'Zero Chocolate Mousse Tartlet Quiero Café', info: { calories: 250, protein: 2.3, fat: 8.9, carbs: 40, fiber: 5, category: 'carbs', alkaline: false, bestFor: ['breakfast', 'brunch', 'snacks'] } },
   { name: 'Veritá Banana com Pasta de amendoim', nameEn: 'Banana with peanut butter, Veritá', info: { calories: 211, protein: 6.1, fat: 9.8, carbs: 25, fiber: 5, category: 'carbs', alkaline: false, bestFor: ['breakfast', 'brunch', 'snacks'] } },
+  { name: 'Veritá Caponata com Berinjela', nameEn: 'Caponata with Egg plant, Veritá', info: { calories: 192, protein: 2.2, fat: 9.2, carbs: 25, fiber: 6.7, category: 'carbs', alkaline: false, bestFor: ['breakfast', 'brunch', 'snacks'] } },
   { name: 'Veritá Veggie Brócolis com Palmito', nameEn: 'Veggie Brocoli with Palm, Veritá', info: { calories: 92, protein: 2.1, fat: 2.9, carbs: 14, fiber: 6.3, category: 'carbs', alkaline: false, bestFor: ['breakfast', 'brunch', 'snacks'] } },
   
   // Folhas e verduras - Leaves
