@@ -3,6 +3,7 @@ import { FoodItem } from "./types";
 export const foodDatabase: FoodItem[] = [
   // Gorduras - Fats
   { name: 'Abacate', nameEn: 'Avocado', info: { calories: 96, protein: 1.2, fat: 8.4, carbs: 6, fiber: 6.3, category: 'fats', alkaline: true, bestFor: ['breakfast', 'brunch', 'snacks'] } },
+  { name: 'Abacate com Cupuaçu, Veritá', nameEn: 'Avocado with Cupuaçu, Veritá', info: info: { calories: 102.5, protein: 1, fat: 7.5, carbs: 6, fiber: 4.5, category: 'fats', alkaline: false, bestFor: ['breakfast', 'brunch', 'snacks'] } },
   { name: 'Amêndoas', nameEn: 'Almonds', info: { calories: 581, protein: 18.6, fat: 47.3, carbs: 29.5, fiber: 11.6, category: 'fats', alkaline: false, bestFor: ['breakfast', 'brunch', 'snacks'] } },
   { name: 'Amendoin natural', nameEn: 'Natural Peanut', info: { calories: 611, protein: 26, fat: 49, carbs: 16, fiber: 8.5, category: 'fats', alkaline: false, bestFor: ['breakfast', 'brunch', 'snacks'] } },
   { name: 'Avelã', nameEn: 'Hazelnut', info: { calories: 628, protein: 14.95, fat: 60.75, carbs: 16.7, fiber: 6, category: 'fats', alkaline: false, bestFor: ['breakfast', 'brunch', 'snacks'] } },
