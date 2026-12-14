@@ -148,6 +148,7 @@ export const foodDatabase: FoodItem[] = [
   { name: 'Cenoura, cozida', nameEn: 'Carrot, cooked', info: { calories: 30, protein: 0.8, fat: 0.2, carbs: 6.7, fiber: 2.6, category: 'low carb', alkaline: true, bestFor: ['lunch', 'dinner'] } },
   { name: 'Chuchu, cozido', nameEn: 'Chayote, cooked', info: { calories: 19, protein: 0.4, fat: 0, carbs: 4.9, fiber: 1.0, category: 'low carb', alkaline: true, bestFor: ['lunch', 'dinner'] } },
   { name: 'Cogumelo Paris, in natura', nameEn: 'Paris Mushroom, raw', info: { calories: 17, protein: 4.9, fat: 0, carbs: 1, fiber: 1.7, category: 'low carb', alkaline: true, bestFor: ['lunch', 'dinner'] } },
+  { name: 'Cogumelo Shimeji hidratado', nameEn: 'Shimeji Mushroom hydrated', info: { calories: 35, protein: 3.34, fat: 0.44, carbs: 6.43, fiber: 0, category: 'low carb', alkaline: true, bestFor: ['lunch', 'dinner'] } },
   { name: 'Couve flor, cozida', nameEn: 'Cauliflower, cooked', info: { calories: 19, protein: 1.2, fat: 0.3, carbs: 3.9, fiber: 2.1, category: 'low carb', alkaline: true, bestFor: ['lunch', 'dinner'] } },
   { name: 'Creme de Espinafre, Veritá 400g', nameEn: 'Spinach cream, Veritá', info: { calories: 76, protein: 3.3, fat: 3.8, carbs: 7.3, fiber: 1.9, category: 'low carb', alkaline: false, bestFor: ['lunch', 'dinner'] } },
   { name: 'Milho, verde, enlatado, drenado', nameEn: 'Green Corn, canned, drained', info: { calories: 98, protein: 3.2, fat: 2.4, carbs: 17.1, fiber: 4.6, category: 'low carb', alkaline: true, bestFor: ['lunch', 'dinner'] } },
