@@ -5,11 +5,23 @@ const isDev = process.env.VITE_NGROK != undefined;
 const baseUrl = isDev ? '/' : '/calories-tracker/';
 console.log(`baseUrl=${baseUrl}`);
 
+// A build without these would deploy an app that cannot reach Appwrite
+const requireAppwriteEnv = () => ({
+  name: 'require-appwrite-env',
+  configResolved({ command, env }) {
+    const missing = ['VITE_APPWRITE_ENDPOINT', 'VITE_APPWRITE_PROJECT_ID'].filter(name => !env[name]);
+    if (command === 'build' && missing.length) {
+      throw new Error(`Missing environment variables: ${missing.join(', ')}`);
+    }
+  },
+});
+
 export default defineConfig({
   base: baseUrl,
   include: ['src', 'vite-end.d.ts'],
 
   plugins: [
+    requireAppwriteEnv(),
     VitePWA({
       registerType: 'prompt',
       includeAssets: ['assets/*.png', 'assets/*.ico', 'assets/*.xml'],

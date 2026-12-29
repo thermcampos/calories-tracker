@@ -7,8 +7,8 @@ Food Tracker is a client-side PWA for tracking daily food intake, calories, and 
 - **Stack**: TypeScript, Vite, vanilla HTML/CSS, no framework.
 - **Backend**: Appwrite (auth + document DB).
 - **AI**: Anthropic Claude SDK (`@anthropic-ai/sdk`), used only inside the `nutrition-info` Appwrite Function (`functions/nutrition-info`). The frontend never holds the API key.
-- **Deployment**: Static build (`dist/`) deployed via rsync to a VPS (`/srv/sites/calories-tracker`).
-- **Live URL**: https://calories-tracker.lightroasted.vps-kinghost.net
+- **Deployment**: Static build (`dist/`) deployed to GitHub Pages.
+- **Live URL**: https://thermcampos.github.io/calories-tracker/
 
 ---
 
@@ -41,7 +41,7 @@ VITE_APPWRITE_REGULARITEMSID=
 VITE_APPWRITE_NUTRITIONFUNCTIONID=
 ```
 
-**Important**: `VITE_APPWRITE_PROJECT_ID` is also hardcoded in `src/appwrite.ts` (line 9) as `"684ac3bf000ee8950f5a"`. The `client.setProject()` call uses this literal, not the env var. The endpoint and collection IDs do come from env vars.
+The build fails if the endpoint or project ID is missing. Production values are in the Doppler `prd` config; development and CI use `dev`, a separate Appwrite project.
 
 ---
 
@@ -165,9 +165,9 @@ Each entry is stored in Appwrite with `time` (HH:MM) and `date` (YYYY-MM-DD). Th
 
 ## Build / Deploy
 
-- **CI** (`.github/workflows/ci.yml`): Runs `npm ci` + `npm run build` on PRs to `main`. Uses self-hosted runner `easynode-debian`.
-- **Deploy** (`.github/workflows/deploy.yml`): Same build, then rsyncs `dist/` to `deploy@<host>:/srv/sites/calories-tracker/`. Also runs on `workflow_dispatch` and push to `main`.
-- Build env vars come from Doppler (`doppler run --project calories-tracker --config prd`). New `VITE_*` vars must be added to the Doppler `prd` config, not just `.env`.
+- **CI** (`.github/workflows/ci.yml`): On PRs to `main`, builds, type-checks, lints and runs `scripts/quality-gate.sh`, all against the Doppler `dev` config (secret `DOPPLER_SVC_TOKEN_DEV`).
+- **Deploy** (`.github/workflows/deploy.yml`): On push to `main` or `workflow_dispatch`, builds with the Doppler `prd` config and publishes `dist/` to GitHub Pages.
+- New `VITE_*` vars must be added to both Doppler configs, not just `.env`.
 
 ---
 
@@ -184,7 +184,7 @@ Each entry is stored in Appwrite with `time` (HH:MM) and `date` (YYYY-MM-DD). Th
 
 ## Important Gotchas
 
-1. **Hardcoded Appwrite Project ID**: `src/appwrite.ts:9` hardcodes the project ID. If the Appwrite project changes, this must be updated manually.
+1. **Two Appwrite projects**: schema and permission changes must be applied to both `dev` and production.
 2. **PWA plugin disabled in dev**: `vite.config.js` has `devOptions: { enabled: false }`. Service worker and PWA features only work in preview/production builds. Do not expect PWA behavior during `npm run dev`.
 3. **Date timezone offset logic**: Appwrite stores dates as `YYYY-MM-DD` strings derived from `new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString()`. This converts local time to UTC midnight before extracting the date string. Be careful when modifying date handling.
 4. **Shared view bypasses auth**: The `?share=` query param completely skips the auth flow. Any changes to auth initialization must preserve this behavior.

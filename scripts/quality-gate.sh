@@ -6,24 +6,19 @@
 #   2. Add a food       POST/GET/DELETE on the foodEntries collection (round trip, cleans up)
 #   3. Nutrition fn     POST /functions/<id>/executions (Appwrite -> function -> Anthropic)
 #
-# Needs: curl, jq, and a DEDICATED test user (never a real account):
-#   QG_EMAIL, QG_PASSWORD
-# Plus the same VITE_APPWRITE_* vars the build uses (exported, or in ./.env from `task dot-env`).
+# Needs: curl, jq, and these variables, from the Doppler dev config:
+#   QG_EMAIL, QG_PASSWORD (a DEDICATED test user in the dev project, never a real account)
+#   VITE_APPWRITE_ENDPOINT, VITE_APPWRITE_PROJECT_ID, VITE_APPWRITE_DBID, VITE_APPWRITE_FOODENTRIESID
+# Run: doppler run --project calories-tracker --config dev -- bash scripts/quality-gate.sh
 set -euo pipefail
 
-#if [ -f .env ]; then set -a; . ./.env; set +a; fi
-
-QG_EMAIL="ricardompcampos+qauser@gmail.com"
-QG_PASSWORD="Test@ccount129"
-VITE_APPWRITE_ENDPOINT="https://fra.cloud.appwrite.io/v1"
-VITE_APPWRITE_DBID="684b38db000fac8c781c"
-VITE_APPWRITE_FOODENTRIESID="684b38e300336fc605dc"
-VITE_APPWRITE_NUTRITIONFUNCTIONID="6ae7ce0e0025dd2dd93b"
+for var in QG_EMAIL QG_PASSWORD VITE_APPWRITE_ENDPOINT VITE_APPWRITE_PROJECT_ID \
+           VITE_APPWRITE_DBID VITE_APPWRITE_FOODENTRIESID; do
+  [ -n "${!var:-}" ] || { echo "FAIL: $var is not set"; exit 1; }
+done
 
 ENDPOINT="${VITE_APPWRITE_ENDPOINT%/}"
-# The project ID is hardcoded in the app, so read it from there instead of duplicating it.
-PROJECT_ID="$(sed -n 's/.*setProject("\([^"]*\)").*/\1/p' src/appwrite.ts)"
-[ -n "$PROJECT_ID" ] || { echo "FAIL: could not read project ID from src/appwrite.ts"; exit 1; }
+PROJECT_ID="$VITE_APPWRITE_PROJECT_ID"
 # Appwrite rejects write requests whose Origin isn't a registered web platform.
 ORIGIN="${QG_ORIGIN:-https://thermcampos.github.io}"
 FOOD="${QG_FOOD:-Abacate}"   # must exist in src/foodDatabase.ts (the function allowlists names)

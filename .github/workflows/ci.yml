@@ -4,6 +4,9 @@ on:
   pull_request:
     branches: [ main ]
 
+permissions:
+  contents: read
+
 # Allow only one concurrent deployment
 concurrency:
   group: "prs"
@@ -30,10 +33,11 @@ jobs:
     - name: Setup Doppler CLI
       uses: dopplerhq/cli-action@v4
       
+    # PR code only ever sees the dev project
     - name: Build
       env:
-          DOPPLER_TOKEN: ${{ secrets.DOPPLER_SVC_TOKEN }}
-      run: doppler run --project calories-tracker --config prd -- npm run build
+          DOPPLER_TOKEN: ${{ secrets.DOPPLER_SVC_TOKEN_DEV }}
+      run: doppler run --project calories-tracker --config dev -- npm run build
 
     - name: Runs typescheck
       run: npx tsc --noEmit
@@ -42,4 +46,6 @@ jobs:
       run: npm run lint
 
     - name: Runs the quality gate script
-      run: bash scripts/quality-gate.sh
+      env:
+          DOPPLER_TOKEN: ${{ secrets.DOPPLER_SVC_TOKEN_DEV }}
+      run: doppler run --project calories-tracker --config dev -- bash scripts/quality-gate.sh

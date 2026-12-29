@@ -8,7 +8,7 @@ const client = new Client();
 
 client
     .setEndpoint(import.meta.env.VITE_APPWRITE_ENDPOINT)
-    .setProject("684ac3bf000ee8950f5a");
+    .setProject(import.meta.env.VITE_APPWRITE_PROJECT_ID);
 
 // Initialize services
 export const account = new Account(client);
