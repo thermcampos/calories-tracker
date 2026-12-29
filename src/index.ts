@@ -458,7 +458,7 @@ async function handleDeleteAccount() {
   // Typing the email keeps a stray click from erasing everything
   const typed = await swal({
     title: 'Delete your account?',
-    text: `All your data will be erased for good. Type ${currentUser.email} to confirm.`,
+    text: `All your records will be erased for good. Type ${currentUser.email} to confirm.`,
     icon: 'warning',
     content: { element: 'input', attributes: { type: 'email', placeholder: 'Your email' } },
     dangerMode: true,
@@ -478,7 +478,7 @@ async function handleDeleteAccount() {
     await writeQueue;
     await deleteAccount();
     hideLoading();
-    await swal('Account deleted', 'Your account and data were erased.', 'success');
+    await swal('Account closed', 'Your records were erased. Your name and email will be removed within 15 days.', 'success');
     window.location.reload();
   } catch (error) {
     hideLoading();

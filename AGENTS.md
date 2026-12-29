@@ -20,6 +20,7 @@ Food Tracker is a client-side PWA for tracking daily food intake, calories, and 
 | `npm run build` | Production build into `dist/`. |
 | `npm run preview` | Preview the production build locally. |
 | `scripts/package-function.sh` | Package the Appwrite Functions into `dist-functions/` for manual deploy. |
+| `node --env-file=delete.env scripts/delete-user.mjs` | List blocked accounts awaiting removal; pass an email to delete one (see `scripts/delete-user.mjs`). |
 | `node scripts/backup/backup.mjs` | Back up all tables and users (see `scripts/backup/README.md`). |
 
 No test suite, no lint script, no formatter configured.
@@ -161,9 +162,9 @@ Each entry is stored in Appwrite with `time` (HH:MM) and `date` (YYYY-MM-DD). Th
 ### Your Data (`src/accountData.ts`)
 
 - Settings offers a JSON download of the account and every row the user owns, and account deletion.
-- Deletion runs in the `delete-account` Appwrite Function (`functions/delete-account`, execute access `users`). It takes the user ID from `x-appwrite-user-id` only, deletes their rows, then the account. It returns `done: false` when it runs short of time, and the app calls it again.
-- A new table with a `userId` column must be added to both `EXPORTED_TABLES` and the function.
-- Function variables: `APPWRITE_DB_ID`, `APPWRITE_FOOD_ENTRIES_ID`, `APPWRITE_USER_SETTINGS_ID`, `APPWRITE_SHARED_DAYS_ID`, `APPWRITE_EXERCISE_ENTRIES_ID`, `APPWRITE_REGULAR_ITEMS_ID` (and `APPWRITE_MONTHLY_CALORIES_ID` while the legacy table exists). Scopes: `rows.read`, `rows.write`, `users.write`. Deploy by hand in both projects (`scripts/package-function.sh`).
+- Deletion runs in the browser (no function: the free plan has two, both taken). It deletes the user's rows in transactions of 100, then blocks the account with `account.updateStatus()`.
+- A browser cannot remove the account. Run `scripts/delete-user.mjs` within 15 days (usage at the top of the file).
+- A new table with a `userId` column must be added to `USER_TABLES`.
 
 ### Timezone Handling (`src/dateUtils.ts`)
 

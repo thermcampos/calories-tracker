@@ -33,12 +33,9 @@ tasks:
       - src/foodDatabase.ts
       - functions/shared-day/package.json
       - functions/shared-day/src/main.js
-      - functions/delete-account/package.json
-      - functions/delete-account/src/main.js
     generates:
       - dist-functions/nutrition-info.tar.gz
       - dist-functions/shared-day.tar.gz
-      - dist-functions/delete-account.tar.gz
     cmds:
       - scripts/package-function.sh
 

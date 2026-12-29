@@ -2,7 +2,6 @@ import { Query } from 'appwrite';
 import {
   account,
   databases,
-  functions,
   DATABASE_ID,
   EXERCISE_ENTRIES_COLLECTION_ID,
   FOOD_ENTRIES_COLLECTION_ID,
@@ -13,19 +12,18 @@ import {
 import { clearNutritionCache } from './claudeService';
 import { clearCachedUser } from './userCache';
 
-// Chosen when creating the function, so it is the same in every project
-const DELETE_ACCOUNT_FUNCTION_ID = 'delete-account';
 const PAGE_SIZE = 500;
-// Each call deletes for about 10s, so this is far more than any account needs
-const MAX_DELETE_CALLS = 60;
+// The most operations a transaction takes on the free plan
+const DELETE_BATCH_SIZE = 100;
 
-// Keep in step with TABLE_VARIABLES in functions/delete-account
-const EXPORTED_TABLES = {
+// Every table the app writes user rows to. Export and deletion both walk it.
+// Shared days come first so that deletion stops the links working at once.
+const USER_TABLES = {
+  sharedDays: SHARED_DAYS_COLLECTION_ID,
   foodEntries: FOOD_ENTRIES_COLLECTION_ID,
   exerciseEntries: EXERCISE_ENTRIES_COLLECTION_ID,
   regularItems: REGULAR_ITEMS_COLLECTION_ID,
   settingsAndGoals: USER_SETTINGS_COLLECTION_ID,
-  sharedDays: SHARED_DAYS_COLLECTION_ID,
 };
 
 async function listOwnRows(collectionId: string, userId: string) {
@@ -61,27 +59,49 @@ export async function collectAccountData() {
       createdAt: user.$createdAt,
     },
   };
-  for (const [key, collectionId] of Object.entries(EXPORTED_TABLES)) {
+  for (const [key, collectionId] of Object.entries(USER_TABLES)) {
     data[key] = await listOwnRows(collectionId, user.$id);
   }
   return data;
 }
 
-// Deletes the data and the account on the server, then what this browser kept
-export async function deleteAccount() {
-  let done = false;
-  for (let call = 0; !done && call < MAX_DELETE_CALLS; call++) {
-    const execution = await functions.createExecution({
-      functionId: DELETE_ACCOUNT_FUNCTION_ID,
-      body: JSON.stringify({ confirm: true }),
-      async: false,
+// Deleting row by row would hit the browser rate limit of 60 a minute, so each
+// batch goes in one transaction
+async function deleteOwnRows(collectionId: string, userId: string) {
+  let previousFirst: string | undefined;
+  for (;;) {
+    const { documents } = await databases.listDocuments(DATABASE_ID, collectionId, [
+      Query.equal('userId', userId),
+      Query.limit(DELETE_BATCH_SIZE),
+    ]);
+    if (documents.length === 0) return;
+    // Guards against looping forever on rows that survive their deletion
+    if (documents[0].$id === previousFirst) throw new Error('Some records could not be deleted');
+    previousFirst = documents[0].$id;
+
+    const transaction = await databases.createTransaction();
+    await databases.createOperations({
+      transactionId: transaction.$id,
+      operations: documents.map(document => ({
+        action: 'delete',
+        databaseId: DATABASE_ID,
+        collectionId,
+        documentId: document.$id,
+      })),
     });
-    const payload = JSON.parse(execution.responseBody || '{}') as
-      { ok?: boolean; done?: boolean; message?: string };
-    if (!payload.ok) throw new Error(payload.message || 'Failed to delete the account');
-    done = payload.done === true;
+    await databases.updateTransaction({ transactionId: transaction.$id, commit: true });
   }
-  if (!done) throw new Error('Deletion is taking too long. Please try again.');
+}
+
+// Erases the user's records and blocks the login. A browser cannot remove the
+// account itself: the maintainer does that with scripts/delete-user.mjs.
+export async function deleteAccount() {
+  const user = await account.get();
+  for (const collectionId of Object.values(USER_TABLES)) {
+    await deleteOwnRows(collectionId, user.$id);
+  }
+  // Last, because a blocked account can no longer delete anything
+  await account.updateStatus();
 
   clearNutritionCache();
   // Where the Appwrite SDK keeps the session when cookies are blocked

@@ -41,10 +41,10 @@ export function createClient(env = process.env) {
   }
 
   // Follow the cursor until a short page: the reported total is capped by Appwrite
-  async function listAll(path, key) {
+  async function listAll(path, key, filters = []) {
     const items = [];
     for (;;) {
-      const queries = [{ method: 'limit', values: [PAGE_SIZE] }];
+      const queries = [...filters, { method: 'limit', values: [PAGE_SIZE] }];
       if (items.length) queries.push({ method: 'cursorAfter', values: [items.at(-1).$id] });
       const search = new URLSearchParams(queries.map((q, i) => [`queries[${i}]`, JSON.stringify(q)]));
       const page = (await request('GET', `${path}?${search}`))[key];
