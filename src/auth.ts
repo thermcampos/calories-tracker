@@ -51,3 +51,18 @@ export function showLoginForm() {
 
   openAuthModal();
 }
+
+// Each "Show password" checkbox reveals the password fields of its own form
+export function setupShowPassword() {
+  document.querySelectorAll<HTMLInputElement>('.show-password input').forEach(checkbox => {
+    const form = checkbox.closest('form')!;
+    const show = (visible: boolean) => {
+      form.querySelectorAll<HTMLInputElement>('[data-password]').forEach(input => {
+        input.type = visible ? 'text' : 'password';
+      });
+    };
+    checkbox.addEventListener('change', () => show(checkbox.checked));
+    // reset() unticks the box without a change event
+    form.addEventListener('reset', () => show(false));
+  });
+}

@@ -765,3 +765,19 @@
 .verify-notice.hidden {
     display: none;
 }
+
+.show-password {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 15px;
+    font-size: 0.9rem;
+    color: rgba(200, 200, 200, 0.9);
+    cursor: pointer;
+}
+
+/* Outranks the full-width inputs of .auth-form */
+.auth-form .show-password input {
+    width: auto;
+    margin: 0;
+}

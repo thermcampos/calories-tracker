@@ -37,7 +37,7 @@ import {
   formatDateForInput,
   downloadFile
 } from './Utils';
-import { showAuthForms, toggleAuthForms, showRegisterForm, showLoginForm, hideAuthForms, closeAuthModal } from './auth';
+import { showAuthForms, toggleAuthForms, showRegisterForm, showLoginForm, hideAuthForms, closeAuthModal, setupShowPassword } from './auth';
 import { appState } from "./state";
 import { parseSharedEntries } from './sharedEntries';
 import { getNutritionInfo, NutritionInfo, clearNutritionCache, getCacheStats } from './claudeService';
@@ -1392,6 +1392,7 @@ const setupEventListeners = () => {
   document.getElementById('registerForm')?.addEventListener('submit', handleRegister);
   
   setupPasswordAndVerification();
+  setupShowPassword();
 
   // Desktop header buttons
   getButtonById('logoutBtn').addEventListener('click', handleLogout);
