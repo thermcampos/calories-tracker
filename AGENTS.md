@@ -166,6 +166,11 @@ Each entry is stored in Appwrite with `time` (HH:MM) and `date` (YYYY-MM-DD). Th
 - A browser cannot remove the account. Run `scripts/delete-user.mjs` within 15 days (see `scripts/delete-user.md`).
 - A new table with a `userId` column must be added to `USER_TABLES`.
 
+### Terms, privacy and consent
+
+- `legal.html` holds the Terms and the Privacy Notice, English first, then Brazilian Portuguese. Keep the two in step, and update it when data collection, providers or retention change.
+- `showMainApp()` blocks until the account preferences hold consent for `TERMS_VERSION` (`src/consent.ts`). Bump it, with the effective date in `legal.html`, to ask everyone again.
+
 ### Timezone Handling (`src/dateUtils.ts`)
 
 - If the user sets a timezone in settings, `getCurrentDate()` fetches the current date from `timeapi.io` for that timezone.

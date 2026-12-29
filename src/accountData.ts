@@ -57,6 +57,7 @@ export async function collectAccountData() {
       email: user.email,
       emailVerified: user.emailVerification,
       createdAt: user.$createdAt,
+      preferences: user.prefs,
     },
   };
   for (const [key, collectionId] of Object.entries(USER_TABLES)) {
