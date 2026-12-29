@@ -144,7 +144,8 @@ export function enforceIntegerInput(e: Event) {
   input.value = input.value.replace(/[^0-9]/g, '');
 }
 
-export const escapeHtml = (text: string): string =>
-  text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+// Use on every stored or remote value that goes into an HTML string
+export const escapeHtml = (value: unknown): string =>
+  String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
       

@@ -175,6 +175,8 @@ Each entry is stored in Appwrite with `time` (HH:MM) and `date` (YYYY-MM-DD). Th
 
 - **Imports**: Mix of `.js` extensions (`./types.js`, `./appwrite.js`) and extensionless (`./DomUtils`, `./auth`). The Vite/TS config uses `"moduleResolution": "bundler"`, so both work. Follow existing pattern in each file.
 - **DOM access**: Prefer typed helpers from `DomUtils.ts` (`getInputById`, `getDivById`, `getButtonById`). These throw if the element is missing, which is useful for catching typos but can crash if elements are conditionally rendered.
+- **HTML strings**: wrap every stored or remote value in `escapeHtml()` before putting it into `innerHTML`. Parse shared days with `parseSharedEntries()`.
+- **CSP**: `vite.config.js` adds a policy to builds only, so check new external resources or inline scripts with `npm run preview`. Inline event handlers are blocked.
 - **Error handling**: Most async operations wrap errors in `try/catch`, show `swal` alert to user, and `console.error` details.
 - **Logging**: Uses `console.debug` for successful operations and `console.error` for failures.
 - **Styles**: Three separate CSS files (`style.css`, `auth.css`, `settings.css`) loaded in `index.html`. No CSS preprocessor.

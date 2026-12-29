@@ -16,12 +16,40 @@ const requireAppwriteEnv = () => ({
   },
 });
 
+// Content Security Policy, added to builds only: the dev server needs inline scripts and a websocket.
+// GitHub Pages cannot send headers, hence a meta tag (which cannot express frame-ancestors).
+const contentSecurityPolicy = () => {
+  let appwriteOrigin;
+  return {
+    name: 'content-security-policy',
+    apply: 'build',
+    configResolved({ env }) {
+      appwriteOrigin = new URL(env.VITE_APPWRITE_ENDPOINT).origin;
+    },
+    transformIndexHtml() {
+      const policy = [
+        "default-src 'self'",
+        "script-src 'self'",
+        // sweetalert and the markup use inline styles
+        "style-src 'self' 'unsafe-inline'",
+        "img-src 'self' data:",
+        `connect-src 'self' ${appwriteOrigin}`,
+        "object-src 'none'",
+        "base-uri 'self'",
+        "form-action 'self'",
+      ].join('; ');
+      return [{ tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: policy }, injectTo: 'head-prepend' }];
+    },
+  };
+};
+
 export default defineConfig({
   base: baseUrl,
   include: ['src', 'vite-end.d.ts'],
 
   plugins: [
     requireAppwriteEnv(),
+    contentSecurityPolicy(),
     VitePWA({
       registerType: 'prompt',
       includeAssets: ['assets/*.png', 'assets/*.ico', 'assets/*.xml'],
