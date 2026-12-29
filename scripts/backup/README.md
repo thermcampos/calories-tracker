@@ -8,8 +8,8 @@ only. Keep them that way, and encrypt any copy you move elsewhere.
 
 ## Set up (on the backup machine)
 
-1. In the Appwrite console, create an API key with **read** scopes only: databases,
-   collections/tables, documents/rows and users.
+1. In the Appwrite console, create an API key with **read** scopes only: `databases.read`,
+   `tables.read`, `rows.read` and `users.read`.
 2. Copy `appwrite.mjs` and `backup.mjs` to `~/calories-backup/`.
 3. Create `~/calories-backup/backup.env`, then `chmod 600` it:
 
@@ -36,8 +36,8 @@ tell you about it, so set `HEALTHCHECK_URL` or look at the log now and then.
 ## Restore
 
 1. Create the tables in the target project (`appwrite push tables`).
-2. Create an API key there with read scopes for collections/tables, and **write** scopes for
-   documents/rows and users. Delete the key afterwards.
+2. Create an API key there with `tables.read`, `rows.read`, `rows.write`,
+   `users.read` and `users.write`. Delete the key afterwards.
 3. Put the target's values in `restore.env`, with the same four variables as above.
 4. Check first, then write:
 

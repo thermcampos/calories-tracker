@@ -33,12 +33,12 @@ async function restoreUser(client, user) {
   return true;
 }
 
-async function restoreDocument(client, collectionId, document) {
-  const { $id, $permissions, $createdAt, $updatedAt } = document;
+async function restoreRow(client, tableId, row) {
+  const { $id, $permissions, $createdAt, $updatedAt } = row;
   // The other $ keys are assigned by the server
-  const fields = Object.fromEntries(Object.entries(document).filter(([key]) => !key.startsWith('$')));
-  return create(() => client.request('POST', `${client.collections}/${collectionId}/documents`, {
-    documentId: $id,
+  const fields = Object.fromEntries(Object.entries(row).filter(([key]) => !key.startsWith('$')));
+  return create(() => client.request('POST', `${client.tables}/${tableId}/rows`, {
+    rowId: $id,
     // A server key may set the timestamps, which the app reads
     data: { ...fields, $createdAt, $updatedAt },
     permissions: $permissions,
@@ -55,13 +55,13 @@ async function main() {
     throw new Error('The target is the project this backup came from. Pass --allow-same-project if that is intended.');
   }
 
-  const existing = new Set((await client.listAll(client.collections, 'collections')).map(c => c.$id));
-  const absent = backup.collections.filter(c => !existing.has(c.$id));
-  if (absent.length) throw new Error(`Create these tables first: ${absent.map(c => c.name).join(', ')}`);
+  const existing = new Set((await client.listAll(client.tables, 'tables')).map(t => t.$id));
+  const absent = backup.tables.filter(t => !existing.has(t.$id));
+  if (absent.length) throw new Error(`Create these tables first: ${absent.map(t => t.name).join(', ')}`);
 
   console.log(`Backup of ${backup.createdAt} -> project ${client.projectId} at ${client.endpoint}`);
   console.log(`  users: ${backup.users.length}`);
-  for (const c of backup.collections) console.log(`  ${c.name}: ${c.documents.length}`);
+  for (const t of backup.tables) console.log(`  ${t.name}: ${t.rows.length}`);
   if (!flags.includes('--yes')) {
     console.log('Dry run, nothing written. Pass --yes to restore.');
     return;
@@ -71,12 +71,12 @@ async function main() {
   for (const user of backup.users) if (await restoreUser(client, user)) users++;
   console.log(`users: ${users} created, ${backup.users.length - users} already there`);
 
-  for (const collection of backup.collections) {
+  for (const table of backup.tables) {
     let count = 0;
-    for (const document of collection.documents) {
-      if (await restoreDocument(client, collection.$id, document)) count++;
+    for (const row of table.rows) {
+      if (await restoreRow(client, table.$id, row)) count++;
     }
-    console.log(`${collection.name}: ${count} created, ${collection.documents.length - count} already there`);
+    console.log(`${table.name}: ${count} created, ${table.rows.length - count} already there`);
   }
 }
 

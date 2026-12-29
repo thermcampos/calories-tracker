@@ -57,7 +57,7 @@ export function createClient(env = process.env) {
     endpoint,
     projectId: env.APPWRITE_PROJECT_ID,
     databaseId: env.APPWRITE_DB_ID,
-    collections: `/databases/${env.APPWRITE_DB_ID}/collections`,
+    tables: `/tablesdb/${env.APPWRITE_DB_ID}/tables`,
     request,
     listAll,
   };
