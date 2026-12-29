@@ -89,6 +89,7 @@ document.addEventListener('DOMContentLoaded', async function() {
   await initializeAuth();
   updateCurrentDate();
   setupEventListeners();
+  document.addEventListener('visibilitychange', reloadIfSessionChanged);
 });
 
 async function initTimezone() {
@@ -143,10 +144,9 @@ async function initializeAuth() {
   showLoading();
 
   try {
-    const isLoggedIn = await AppwriteAuth.isLoggedIn();
+    currentUser = await AppwriteAuth.getCurrentUser();
 
-    if (isLoggedIn) {
-      currentUser = await AppwriteAuth.getCurrentUser();
+    if (currentUser) {
       await showMainApp();
       await initTimezone();
       await selectDate(selectedDate);
@@ -414,19 +414,26 @@ function handleAICheckboxChange(e: Event) {
 
 async function handleLogout() {
   showLoading();
-  
+
   try {
+    // Reloading would cut off writes still in flight
+    await writeQueue;
     await AppwriteAuth.logout();
-    currentUser = null;
-    showAuthForms();
-    clearAppData();
-    hideLoading();
+    // A fresh page is the only sure way to leave nothing of this user in memory or on screen
+    window.location.reload();
   } catch (error) {
     hideLoading();
-    console.error('Logout error:', error);
     if (error instanceof Error) {
       swal('Oh no!', 'Logout failed: ' + error.message, 'error');
     }
+  }
+}
+
+// The session may have expired, or another tab logged out or switched accounts
+async function reloadIfSessionChanged() {
+  if (document.visibilityState !== 'visible' || !currentUser) return;
+  if (await AppwriteAuth.hasSessionChanged(currentUser.$id)) {
+    window.location.reload();
   }
 }
 
@@ -554,27 +561,6 @@ function clearEditing() {
   getInputById('foodCaloriesToUpdate').value = '';
 
   selectedFood = null;
-}
-
-// Clear application data
-function clearAppData() {
-  getDivById('caloriesCounter').textContent = '0';
-  getInputById('foodSearchInput').value = '';
-  getInputById('periodGroup').value = '';
-  getInputById('gramAmount').value = '100';
-  getDivById('foodCardsContainer').innerHTML = `
-      <div class="empty-state">
-          <div class="empty-state-icon">🍽️</div>
-          <div>No food items logged yet.</div>
-          <div style="margin-top: 8px; font-size: 14px; opacity: 0.7;">Add your first item to get started!</div>
-      </div>
-  `;
-  selectedFood = null;
-  appState.regularItems = [];
-  appState.regularItemsLoaded = false;
-  appState.calendarDailyCalories = {};
-  getButtonById('cancel-food-btn').style.display = 'none';
-  getDivById('exerciseListContainer').innerHTML = '<div class="exercise-empty">No exercises recorded</div>';
 }
 
 // ---- Smart Suggestions ----

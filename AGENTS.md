@@ -90,6 +90,7 @@ calories-tracker/
 
 - `AppwriteAuth` class wraps Appwrite `Account` methods (register, login, logout, getCurrentUser, isLoggedIn).
 - `AppwriteDB` class wraps Appwrite `Databases` for all collections.
+- The session is checked with the server at startup and when the tab becomes visible; the cached user is trusted only when offline. Logout reloads the page so no user data survives it.
 - `auth.ts` only handles DOM class toggling for showing/hiding login/register forms and the auth modal.
 
 ### State (`src/state.ts`)
