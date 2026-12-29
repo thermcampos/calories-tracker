@@ -2482,14 +2482,12 @@ function renderFoodEntries(entries: FoodStorage[]) {
   }
 
   // Update counters
-  let totalCalories = 0;
   let totalProtein = 0;
   let totalFat = 0;
   let totalCarbs = 0;
   let totalFiber = 0;
 
   entries.forEach(entry => {
-    totalCalories += entry.calories;
     totalProtein += entry.protein;
     totalFat += entry.fat;
     totalCarbs += entry.carbs;
