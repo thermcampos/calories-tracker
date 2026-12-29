@@ -26,13 +26,16 @@ tasks:
       - export $(cat .env | xargs) && npm run build
 
   package-function:
-    desc: Packages the nutrition-info Appwrite Function into dist-functions/nutrition-info.tar.gz
+    desc: Packages the Appwrite Functions into dist-functions/
     sources:
       - functions/nutrition-info/package.json
       - functions/nutrition-info/src/main.js
       - src/foodDatabase.ts
+      - functions/shared-day/package.json
+      - functions/shared-day/src/main.js
     generates:
       - dist-functions/nutrition-info.tar.gz
+      - dist-functions/shared-day.tar.gz
     cmds:
       - scripts/package-function.sh
 

@@ -1,5 +1,5 @@
-import { Client, Account, Databases, Functions, Query, ID, Models } from 'appwrite';
-import { ExerciseEntry, FoodStorage, RegularItem, UserSettings } from './types';
+import { Client, Account, Databases, Functions, Query, Models } from 'appwrite';
+import { ExerciseEntry, FoodStorage, RegularItem, SharedDay, UserSettings } from './types';
 import { getCachedUser, setCachedUser, clearCachedUser } from './userCache';
 
 
@@ -23,6 +23,10 @@ export const SHARED_DAYS_COLLECTION_ID = import.meta.env.VITE_APPWRITE_SHAREDDAY
 export const EXERCISE_ENTRIES_COLLECTION_ID = import.meta.env.VITE_APPWRITE_EXERCISEENTRIESID
 export const REGULAR_ITEMS_COLLECTION_ID = import.meta.env.VITE_APPWRITE_REGULARITEMSID
 export const NUTRITION_FUNCTION_ID = import.meta.env.VITE_APPWRITE_NUTRITIONFUNCTIONID
+// Chosen when creating the function, so it is the same in every project
+const SHARED_DAY_FUNCTION_ID = 'shared-day';
+// Keep in step with TTL_MS in functions/shared-day
+export const SHARE_TTL_DAYS = 30;
 
 async function getCurrentAccountUser(): Promise<Models.User<Record<string, unknown>>> {
   const cached = await getCachedUser();
@@ -393,7 +397,8 @@ export class AppwriteDB {
   static async createSharedDay(date: Date, foodEntries: FoodStorage[]) {
     try {
       const user = await getCurrentAccountUser();
-      const shareId = ID.unique();
+      // The link is the only secret protecting the day, so it must be unguessable
+      const shareId = crypto.randomUUID();
       const localDateTime = new Date(date.getTime() - (date.getTimezoneOffset() * 60000)).toISOString();
 
       const response = await databases.createDocument(
@@ -417,28 +422,37 @@ export class AppwriteDB {
     }
   }
 
-  // Get shared day by share ID
-  static async getSharedDay(shareId: string) {
-    try {
-      const response = await databases.listDocuments(
-        DATABASE_ID,
-        SHARED_DAYS_COLLECTION_ID,
-        [
-          Query.equal('shareId', shareId),
-          Query.limit(1)
-        ]
-      );
+  // Read a shared day through its function: guests have no access to the table
+  static async getSharedDay(token: string): Promise<SharedDay> {
+    const execution = await functions.createExecution({
+      functionId: SHARED_DAY_FUNCTION_ID,
+      body: JSON.stringify({ token }),
+      async: false,
+    });
+    const payload = JSON.parse(execution.responseBody || '{}') as
+      { ok: true; data: SharedDay } | { ok: false; message: string };
+    if (!payload.ok) throw new Error(payload.message);
+    return payload.data;
+  }
 
-      if (response.documents.length === 0) {
-        throw new Error('Shared day not found');
-      }
+  // The user's own share links, newest first
+  static async getSharedDays() {
+    const user = await getCurrentAccountUser();
+    const response = await databases.listDocuments(
+      DATABASE_ID,
+      SHARED_DAYS_COLLECTION_ID,
+      [
+        Query.equal('userId', user.$id),
+        Query.orderDesc('$createdAt'),
+        Query.limit(100)
+      ]
+    );
+    return response.documents;
+  }
 
-      console.debug('Shared day retrieved:', response.documents[0]);
-      return response.documents[0];
-    } catch (error) {
-      console.error('Get shared day error:', error);
-      throw error;
-    }
+  // Revokes the link
+  static async deleteSharedDay(id: string) {
+    await databases.deleteDocument(DATABASE_ID, SHARED_DAYS_COLLECTION_ID, id);
   }
 
   // Save exercise entry
