@@ -1,13 +1,23 @@
 #!/usr/bin/env node
 // Exports every table of the database, plus the user accounts, to one gzipped JSON file.
+// With BACKUP_REMOTE set, also copies the file there with rclone.
 // Usage: node --env-file=backup.env backup.mjs
+import { execFile } from 'node:child_process';
 import { mkdir, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
+import { promisify } from 'node:util';
 import { gzipSync } from 'node:zlib';
 import { createClient } from './appwrite.mjs';
 
 const FILE_PATTERN = /^backup-[\dTZ-]+\.json\.gz$/;
+
+// Optional monitoring (healthchecks.io style): it warns on /fail, or when the success ping stops arriving
+async function ping(suffix = '') {
+  if (!process.env.HEALTHCHECK_URL) return;
+  await fetch(process.env.HEALTHCHECK_URL + suffix, { signal: AbortSignal.timeout(10_000) })
+    .catch(error => console.warn(`Healthcheck ping failed: ${error.message}`));
+}
 
 async function main() {
   const client = createClient();
@@ -40,14 +50,18 @@ async function main() {
   const summary = tables.map(t => `${t.name}: ${t.rows.length}`).join(', ');
   console.log(`${createdAt} saved ${file} (users: ${users.length}, ${summary})`);
 
-  // Optional monitoring: a service that warns when this ping stops arriving
-  if (process.env.HEALTHCHECK_URL) {
-    await fetch(process.env.HEALTHCHECK_URL, { signal: AbortSignal.timeout(10_000) })
-      .catch(error => console.warn(`Healthcheck ping failed: ${error.message}`));
+  // The local copy is already saved: a failed upload still fails the run
+  const remote = process.env.BACKUP_REMOTE;
+  if (remote) {
+    await promisify(execFile)('rclone', ['copyto', file, `${remote}${/[:/]$/.test(remote) ? '' : '/'}${basename(file)}`], { timeout: 600_000 });
+    console.log(`${new Date().toISOString()} copied to ${remote}`);
   }
+
+  await ping();
 }
 
-main().catch(error => {
+main().catch(async error => {
   console.error(`${new Date().toISOString()} BACKUP FAILED: ${error.message}`);
   process.exitCode = 1;
+  await ping('/fail');
 });

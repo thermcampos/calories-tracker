@@ -20,7 +20,8 @@ only. Keep them that way, and encrypt any copy you move elsewhere.
    APPWRITE_API_KEY=
    # BACKUP_DIR=/home/you/calories-backups
    # BACKUP_KEEP=30
-   # HEALTHCHECK_URL=    (pinged after each successful backup)
+   # HEALTHCHECK_URL=    (ping URL from healthchecks.io)
+   # BACKUP_REMOTE=      (rclone destination for a second copy, e.g. r2crypt:)
    ```
 
 4. Run it once: `node --env-file="$HOME/calories-backup/backup.env" ~/calories-backup/backup.mjs`
@@ -30,8 +31,44 @@ only. Keep them that way, and encrypt any copy you move elsewhere.
    15 3 * * * /usr/bin/node --env-file=$HOME/calories-backup/backup.env $HOME/calories-backup/backup.mjs >> $HOME/calories-backup/backup.log 2>&1
    ```
 
-A failed run writes `BACKUP FAILED` to the log, saves nothing and deletes nothing. Cron does not
-tell you about it, so set `HEALTHCHECK_URL` or look at the log now and then.
+A failed export writes `BACKUP FAILED` to the log, saves nothing and deletes nothing. If only the
+upload fails, the local file is kept. Cron does not tell you about either, so set up monitoring.
+
+## Monitoring (healthchecks.io)
+
+Create a check with a period of 1 day and a grace time of 2 hours, and put its ping URL in
+`HEALTHCHECK_URL`. The script pings it after a complete run, and `<url>/fail` when a run fails.
+
+## Second copy (Cloudflare R2, encrypted)
+
+1. Create a private R2 bucket, `calories-backups`, and an API token with **Object Read & Write**
+   on that bucket only.
+2. On the backup machine: `sudo apt install rclone`
+3. Put this in `~/.config/rclone/rclone.conf`, then `chmod 600` it:
+
+   ```ini
+   [r2]
+   type = s3
+   provider = Cloudflare
+   access_key_id =
+   secret_access_key =
+   endpoint = https://<account-id>.r2.cloudflarestorage.com
+   no_check_bucket = true
+   ```
+
+4. Run `rclone config` and add a remote named `r2crypt`, of type `crypt`, pointing at
+   `r2:calories-backups`, with a password and a salt. **Save both in your password manager:**
+   without them the copies cannot be read, and the machine holding them may be what you lost.
+5. Set `BACKUP_REMOTE=r2crypt:` in `backup.env`.
+6. In the bucket settings, add a lifecycle rule that deletes objects after 90 days. The script
+   only removes local files.
+
+To fetch a copy, on any machine with the same rclone configuration:
+
+```bash
+rclone ls r2crypt:
+rclone copy r2crypt:backup-….json.gz .
+```
 
 ## Restore
 
