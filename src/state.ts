@@ -1,10 +1,10 @@
-import { DailyTotalCalories, FoodItem, PreWorkoutTime, RegularItem, SharedDay } from "./types";
+import { FoodItem, PreWorkoutTime, RegularItem, SharedDay } from "./types";
 
 interface AppState {
   currentHighlightIndex: number;
   searchTimeout: number | null;
   searchResults: FoodItem[];
-  calendarMonthlyCalories: DailyTotalCalories[];
+  calendarDailyCalories: Record<string, number>; // YYYY-MM-DD -> calories
   isSharedView: boolean;
   sharedData: SharedDay | null;
   userTimezone: string;
@@ -18,7 +18,7 @@ export const appState: AppState = {
   currentHighlightIndex: -1,
   searchTimeout: null,
   searchResults: [],
-  calendarMonthlyCalories: [],
+  calendarDailyCalories: {},
   isSharedView: false,
   sharedData: null,
   userTimezone: '',

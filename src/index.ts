@@ -8,7 +8,6 @@ import {
 } from './utils/domUtils.js';
 import {
   AlternativeResult,
-  DailyTotalCalories,
   ExerciseEntry,
   FoodItem,
   FoodStorage,
@@ -22,14 +21,12 @@ import { AppwriteAuth, AppwriteDB, REGULAR_ITEMS_COLLECTION_ID } from './appwrit
 import swal from 'sweetalert';
 import {
   closeMobileMenu,
-  delay,
   getCleanName,
   getIcon,
   handleMobileCalendarClick,
   hideLoading,
   hideSearchResults,
   navigateResultsKeyboard,
-  QUICK_DELAY,
   scrollToCalendarView,
   showLoading,
   toggleCardHandler,
@@ -37,6 +34,7 @@ import {
   timeToMinutes,
   enforceIntegerInput,
   escapeHtml,
+  formatDateForInput
 } from './Utils';
 import { showAuthForms, toggleAuthForms, showRegisterForm, showLoginForm, hideAuthForms, closeAuthModal } from './auth';
 import { appState } from "./state";
@@ -110,7 +108,7 @@ async function initTimezone() {
   
   const result = getCurrentDate(appState.userTimezone);
   selectedDate = result.dateTime;
-  currentViewDate = result.dateTime;
+  currentViewDate = new Date(result.dateTime);
   appState.todayDateString = result.date;
 }
 
@@ -535,22 +533,6 @@ async function showMainApp() {
 
   updateCurrentDate();
   initializeExportDates(appState.todayDateString);
-
-  // Get daily entries with total from Appwrite to display in calendar
-  fetchCaloriesCurrentMonth();
-}
-
-async function fetchCaloriesCurrentMonth() {
-  const entries = await AppwriteDB.getMonthlyCalories(selectedDate);
-  entries.forEach((entry) => {
-    const calories = parseInt(entry.totalCalories);
-    let day = parseInt(entry.date.substring(8));
-    // New rule starting in October 31st, 2025
-    if (selectedDate >= new Date('2025-10-31')) {
-      day = parseInt(entry.date.substring(8)) + parseInt(entry.date.substring(5,7)) + parseInt(entry.date.substring(0,4));
-    }
-    updateDocumentIdForDay(entry.$id, calories, day);
-  });
 }
 
 function clearEditing() {
@@ -589,6 +571,7 @@ function clearAppData() {
   selectedFood = null;
   appState.regularItems = [];
   appState.regularItemsLoaded = false;
+  appState.calendarDailyCalories = {};
   getButtonById('cancel-food-btn').style.display = 'none';
   getDivById('exerciseListContainer').innerHTML = '<div class="exercise-empty">No exercises recorded</div>';
 }
@@ -980,11 +963,13 @@ const previewCalories = (foodSelected?: FoodItem) => {
   getDivById('fatValuePreview').textContent = (Math.round(proportion.info.fat * 10) / 10).toString ();
   getDivById('carboValuePreview').textContent = (Math.round(proportion.info.carbs * 10) / 10).toString ();
   getDivById('fiberValuePreview').textContent = (Math.round(proportion.info.fiber * 10) / 10).toString ();
-  const currTime: CurrentDateResult = getCurrentDate(appState.userTimezone);
-  getInputById('periodGroup').value = getMealPeriod(currTime.timeString);
-
   showFoodPreview(true);
   updateAlternativesDisplay();
+}
+
+const setCurrentMealPeriod = () => {
+  const currTime: CurrentDateResult = getCurrentDate(appState.userTimezone);
+  getInputById('periodGroup').value = getMealPeriod(currTime.timeString);
 }
 
 // ---- Goal management ----
@@ -1655,6 +1640,10 @@ function selectFood(food: FoodItem) {
   getInputById('foodSearchInput').value = food.name;
   hideSearchResults();
   getInputById('gramAmount').focus();
+  // An entry being edited keeps its meal period when the food changes
+  if (!getInputById('foodIdToUpdate').value) {
+    setCurrentMealPeriod();
+  }
   previewCalories(food);
 
   // Show cancel button so user can clear selection
@@ -1700,7 +1689,7 @@ async function setFoodToEdit(foodId: string) {
     getInputById('foodIdToUpdate').value = foodId;
     getInputById('foodTimeToUpdate').value = foodToEdit[0].time;
     getInputById('foodCaloriesToUpdate').value = foodToEdit[0].calories;
-    getInputById('periodGroup').value = foodToEdit[0].periodGroup;
+    getInputById('periodGroup').value = foodToEdit[0].periodGroup ?? '';
 
     // Matching regular item: offer to update it too (unchecked by default)
     const editPeriod = foodToEdit[0].periodGroup || getMealPeriod(foodToEdit[0].time);
@@ -1744,6 +1733,7 @@ async function setFoodToCopy(foodId: string) {
     getInputById('foodSearchInput').value = foodToCopy[0].name;
     getInputById('gramAmount').value = foodToCopy[0].grams;
     previewCalories(foodData)
+    setCurrentMealPeriod();
 
     // Set UI to copy mode (not edit mode)
     getDivById('add-foot-title').innerHTML = 'Copy Food Entry';
@@ -1920,7 +1910,6 @@ const updateFood = async () => {
 
   const entryIndex = currentFoodEntries.findIndex(e => e.id === foodId);
   const originalEntry = entryIndex !== -1 ? { ...currentFoodEntries[entryIndex] } : null;
-  const oldCalories = originalEntry ? originalEntry.calories : parseInt(getInputById('foodCaloriesToUpdate').value);
   const markAsRegular = getInputById('markAsRegular').checked;
 
   const entry: FoodStorage = {
@@ -1949,23 +1938,13 @@ const updateFood = async () => {
     try {
       const { id: _id, ...entryPayload } = entry;
       await AppwriteDB.updateFoodEntry(foodId, entryPayload as FoodStorage);
-
-      const monthlyDocumentId = getDocumentIdForToday();
-      if (!monthlyDocumentId?.documentId) {
-        const monthlyCreated = await AppwriteDB.createMonthlyCaloryForDay(selectedDate, entry.calories);
-        updateDocumentIdForToday(monthlyCreated.$id, monthlyCreated.totalCalories);
-      } else {
-        const totalCalories = monthlyDocumentId.totalCalories + entry.calories - oldCalories;
-        const monthlyUpdated = await AppwriteDB.updateMonthlyCaloryForDay(monthlyDocumentId.documentId, selectedDate, totalCalories);
-        updateDocumentIdForToday(monthlyUpdated.$id, monthlyUpdated.totalCalories);
-      }
-
-      await delay(QUICK_DELAY);
       renderCalendar();
       return true;
     } catch (error) {
-      if (originalEntry && entryIndex !== -1) {
-        currentFoodEntries[entryIndex] = originalEntry;
+      // The user may have changed day meanwhile, so look the entry up again
+      const currentIndex = currentFoodEntries.findIndex(e => e.id === foodId);
+      if (originalEntry && currentIndex !== -1) {
+        currentFoodEntries[currentIndex] = originalEntry;
       }
       renderFoodEntries(currentFoodEntries);
       console.error('Update food error:', error);
@@ -1992,70 +1971,7 @@ const updateFood = async () => {
   renderFoodEntries(currentFoodEntries);
 }
 
-const getDocumentIdForToday = (): DailyTotalCalories | null => {
-  let today = selectedDate.getDate();
-  // New rule: today number will be the sum of the day, month, and year
-  if (selectedDate >= new Date('2025-10-31')) {
-    // New rule: today number will be the sum of the day, month, and year
-    today = selectedDate.getDate() + selectedDate.getMonth() + 1 + selectedDate.getFullYear();
-  }
-  const todayRecord = appState.calendarMonthlyCalories.filter(x => x.day === today);
-  if (todayRecord.length > 0) {
-    return todayRecord[0];
-  }
-  return null;
-}
-
-/**
- * Get the document ID for a specific day.
- * The day parameter is the day of the month (1-31) or the sum of day, month, and year for dates after October 30th, 2025.
- *
- * @param day - The day of the month (1-31) or the sum of day, month, and year for dates after October 30th, 2025.
- * @returns The document ID for the day or 0 if not found.
- */
-const getDocumentIdForDay = (day: number): number => {
-  const todayRecord = appState.calendarMonthlyCalories.filter(x => x.day === day);
-  return todayRecord.length > 0 ? todayRecord[0].totalCalories : 0;
-}
-
-const updateDocumentIdForToday = (id: string, totalCalories: number): void => {
-  let today = selectedDate.getDate();
-  // Adopt new rule starting in October 31st, 2025
-  if (selectedDate >= new Date('2025-10-31')) {
-    // New rule: today number will be the sum of the day, month, and year
-    today = selectedDate.getDate() + selectedDate.getMonth() + 1 + selectedDate.getFullYear();
-  }
-  updateDocumentIdForDay(id, totalCalories, today);
-}
-
-/**
- * Update or add the document ID for a specific day in the app state. The day is based on the date selected.
- * The day parameter is the day of the month (1-31) or the sum of day, month, and year for dates after October 30th, 2025.
- *
- * @param {string} id - The document ID to set.
- * @param {number} totalCalories - The total calories for the day.
- * @param {number} day - The day of the month (1-31) or the sum of day, month, and year.
- */
-const updateDocumentIdForDay = (id: string, totalCalories: number, day: number): void => {
-  const record = appState.calendarMonthlyCalories.filter(x => x.day === day);
-  if (record.length === 0) {
-    appState.calendarMonthlyCalories.push({
-      documentId: id,
-      day: day,
-      totalCalories: totalCalories
-    });
-  } else {
-    appState.calendarMonthlyCalories.forEach((record) => {
-      if (record.day === day) {
-        record.documentId = id;
-        record.totalCalories = totalCalories;
-      }
-    });
-  }
-}
-
-// Monthly calories are updated with read-modify-write, so every add/edit/delete
-// (e.g. tapping "Add" on several regular cards quickly) must run one at a time.
+// Writes run one at a time, so they reach the server in the order the user made them.
 let writeQueue: Promise<unknown> = Promise.resolve();
 
 function serializeWrite<T>(task: () => Promise<T>): Promise<T> {
@@ -2064,7 +1980,7 @@ function serializeWrite<T>(task: () => Promise<T>): Promise<T> {
   return run;
 }
 
-// Persist a new food entry (save + monthly calories + calendar) with optimistic rollback.
+// Persist a new food entry (save + calendar) with optimistic rollback.
 // Returns true when the entry was saved successfully.
 const persistNewFoodEntry = (entry: FoodStorage): Promise<boolean> =>
   serializeWrite(() => persistNewFoodEntryNow(entry));
@@ -2075,16 +1991,6 @@ const persistNewFoodEntryNow = async (entry: FoodStorage): Promise<boolean> => {
     const savedEntry = await AppwriteDB.saveFoodEntry(entryPayload as FoodStorage);
     entry.id = savedEntry.$id;
     renderFoodEntries(currentFoodEntries);
-
-    const monthlyDocumentId = getDocumentIdForToday();
-    if (!monthlyDocumentId?.documentId) {
-      const monthlyCreated = await AppwriteDB.createMonthlyCaloryForDay(selectedDate, entry.calories);
-      updateDocumentIdForToday(monthlyCreated.$id, monthlyCreated.totalCalories);
-    } else {
-      const totalCalories = monthlyDocumentId.totalCalories + entry.calories;
-      const monthlyCreated = await AppwriteDB.updateMonthlyCaloryForDay(monthlyDocumentId.documentId, selectedDate, totalCalories);
-      updateDocumentIdForToday(monthlyCreated.$id, monthlyCreated.totalCalories);
-    }
 
     renderCalendar();
     return true;
@@ -2843,7 +2749,6 @@ async function handleDeleteFood(documentId: string) {
 
   const entryIndex = currentFoodEntries.findIndex(e => e.id === documentId);
   const deletedEntry = entryIndex !== -1 ? currentFoodEntries[entryIndex] : null;
-  const existingToDelete = deletedEntry ? deletedEntry.calories : 0;
 
   if (entryIndex !== -1) {
     currentFoodEntries.splice(entryIndex, 1);
@@ -2855,17 +2760,10 @@ async function handleDeleteFood(documentId: string) {
     try {
       await AppwriteDB.deleteFoodEntry(documentId);
 
-      const monthlyDocumentId = getDocumentIdForToday();
-      if (monthlyDocumentId?.documentId) {
-        const totalCalories = monthlyDocumentId.totalCalories - existingToDelete;
-        const monthlyCreated = await AppwriteDB.updateMonthlyCaloryForDay(monthlyDocumentId.documentId, selectedDate, totalCalories);
-        updateDocumentIdForToday(monthlyCreated.$id, monthlyCreated.totalCalories);
-        await delay(QUICK_DELAY);
-      }
-
       renderCalendar();
     } catch (error) {
-      if (deletedEntry && entryIndex !== -1) {
+      // Only restore the card if its day is still the one on screen
+      if (deletedEntry && deletedEntry.date.startsWith(formatDateForInput(selectedDate))) {
         currentFoodEntries.splice(entryIndex, 0, deletedEntry);
       }
       renderFoodEntries(currentFoodEntries);
@@ -3174,16 +3072,20 @@ function updateTotalCalories() {
 
 // Calendar functions
 const previousMonth = () => {
-  currentViewDate.setMonth(currentViewDate.getMonth() - 1);
+  currentViewDate = new Date(currentViewDate.getFullYear(), currentViewDate.getMonth() - 1, 1);
   renderCalendar();
 }
 
 const nextMonth = () => {
-  currentViewDate.setMonth(currentViewDate.getMonth() + 1);
+  currentViewDate = new Date(currentViewDate.getFullYear(), currentViewDate.getMonth() + 1, 1);
   renderCalendar();
 }
 
 const selectDate = async (date: Date) => {
+  // An edit belongs to the day it started on. A copy is kept, to allow copying across days.
+  if (getInputById('foodIdToUpdate').value && formatDateForInput(date) !== formatDateForInput(selectedDate)) {
+    clearEditing();
+  }
   selectedDate = date;
   updateCurrentDate();
   await loadRegularItems();
@@ -3193,11 +3095,32 @@ const selectDate = async (date: Date) => {
   if (autoLoadSuggestions && !isSuggestionsDismissed) {
     await loadSmartSuggestions();
   }
-  await fetchCaloriesCurrentMonth();
-  renderCalendar();
+  await renderCalendar();
 }
 
+let calendarRequestId = 0;
+
+// Draws the grid right away, then again once the month's totals arrive.
 const renderCalendar = async () => {
+  drawCalendar();
+  if (!currentUser || appState.isSharedView) return;
+
+  const requestId = ++calendarRequestId;
+  const year = currentViewDate.getFullYear();
+  const month = currentViewDate.getMonth();
+
+  try {
+    const totals = await AppwriteDB.getDailyCalories(new Date(year, month, 1), new Date(year, month + 1, 0));
+    // A newer request (other month, or a later write) supersedes this one
+    if (requestId !== calendarRequestId) return;
+    appState.calendarDailyCalories = totals;
+    drawCalendar();
+  } catch (error) {
+    console.error('Load calendar totals error:', error);
+  }
+}
+
+const drawCalendar = () => {
   const year = currentViewDate.getFullYear();
   const month = currentViewDate.getMonth();
   
@@ -3249,12 +3172,7 @@ const renderCalendar = async () => {
   
   // Add days of current month
   for (let day = 1; day <= daysInMonth; day++) {
-    // New rule starting October 31st, 2025
-    let adjustedDay = day;
-    if (currentViewDate >= new Date('2025-10-31')) {
-      adjustedDay = day + (month + 1) + year;
-    }
-    const dayCalories = getDocumentIdForDay(adjustedDay);
+    const dayCalories = appState.calendarDailyCalories[formatDateForInput(new Date(year, month, day))] ?? 0;
     const dayElement = createDayElement(day, false, year, month, dayCalories);
     grid.appendChild(dayElement);
   }
@@ -3274,7 +3192,7 @@ function createDayElement(day: number, isOtherMonth: boolean, year: number, mont
   dayElement.className = 'calendar-day';
   
   const dayDate = new Date(year, month, day);
-  const dateString = dayDate.toISOString().split('T')[0];
+  const dateString = formatDateForInput(dayDate);
   
   if (isOtherMonth) {
     dayElement.classList.add('other-month');
@@ -3283,13 +3201,13 @@ function createDayElement(day: number, isOtherMonth: boolean, year: number, mont
   }
   
   // Check if this is today
-  const today = appState.todayDateString || new Date().toISOString().split('T')[0];
+  const today = appState.todayDateString || formatDateForInput(new Date());
   if (!isOtherMonth && dateString === today) {
     dayElement.classList.add('today');
   }
   
   // Check if this is selected date
-  if (!isOtherMonth && dateString === selectedDate.toISOString().split('T')[0]) {
+  if (!isOtherMonth && dateString === formatDateForInput(selectedDate)) {
     dayElement.classList.add('selected');
   }
   

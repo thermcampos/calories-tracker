@@ -35,7 +35,6 @@ VITE_APPWRITE_PROJECT_ID=
 VITE_APPWRITE_DBID=
 VITE_APPWRITE_FOODENTRIESID=
 VITE_APPWRITE_USERSETTINGSID=
-VITE_APPWRITE_MONTLYCALORIESID=
 VITE_APPWRITE_SHAREDDAYSID=
 VITE_APPWRITE_EXERCISEENTRIESID=
 VITE_APPWRITE_REGULARITEMSID=
@@ -97,7 +96,7 @@ calories-tracker/
 A single mutable object `appState` holds:
 - `currentHighlightIndex` (keyboard search nav)
 - `searchTimeout`, `searchResults`
-- `calendarMonthlyCalories` (for calendar dots)
+- `calendarDailyCalories` (per-day totals for the displayed month)
 - `isSharedView`, `sharedData`
 - `userTimezone`, `todayDateString`
 
@@ -131,7 +130,7 @@ Each entry is stored in Appwrite with `time` (HH:MM) and `date` (YYYY-MM-DD). Th
 - A custom-built calendar renders days for the current month.
 - Days with food entries show a dot and total calories.
 - Clicking a day calls `selectDate()` to load that day's entries.
-- Monthly calorie totals are fetched from the `monthlyCalories` collection (one doc per day with `totalCalories`).
+- Daily totals are computed from the `foodEntries` of the displayed month; no totals are stored.
 
 ### Settings / Goals
 
@@ -193,7 +192,7 @@ Each entry is stored in Appwrite with `time` (HH:MM) and `date` (YYYY-MM-DD). Th
 6. **Food database is static**: All food data is in a single hardcoded array. Adding new foods requires editing `foodDatabase.ts` directly.
 7. **No routing library**: All "views" (landing, auth modal, app content, settings, shared view) are sections in `index.html` shown/hidden via CSS `hidden` class. State is managed by DOM visibility, not a router.
 8. **Bulk delete uses `deleteUserSettings`**: In `index.ts`, `handleBulkDelete` calls `fetchUserSettings`, which internally calls `AppwriteDB.deleteUserSettings`. This naming is confusing but intentional for that specific flow.
-9. **Monthly calories day calculation changed after 2025-10-31**: `fetchCaloriesCurrentMonth` has a conditional that changes how the day value is calculated for dates on or after Oct 31, 2025. This affects calendar dot positioning.
+9. **Legacy `monthlyCalories` collection**: no longer read or written; it can be deleted in Appwrite.
 10. **Vite config `include` field**: `vite.config.js` has `include: ['src', 'vite-end.d.ts']` at the top level of the config object. This is non-standard Vite config but appears to work with the current setup.
 
 ---

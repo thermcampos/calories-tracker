@@ -19,7 +19,6 @@ export const functions = new Functions(client);
 export const DATABASE_ID = import.meta.env.VITE_APPWRITE_DBID
 export const FOOD_ENTRIES_COLLECTION_ID = import.meta.env.VITE_APPWRITE_FOODENTRIESID
 export const USER_SETTINGS_COLLECTION_ID = import.meta.env.VITE_APPWRITE_USERSETTINGSID
-export const MONTHLY_CALORIES_COLLECTION_ID = import.meta.env.VITE_APPWRITE_MONTLYCALORIESID
 export const SHARED_DAYS_COLLECTION_ID = import.meta.env.VITE_APPWRITE_SHAREDDAYSID
 export const EXERCISE_ENTRIES_COLLECTION_ID = import.meta.env.VITE_APPWRITE_EXERCISEENTRIESID
 export const REGULAR_ITEMS_COLLECTION_ID = import.meta.env.VITE_APPWRITE_REGULARITEMSID
@@ -171,18 +170,27 @@ export class AppwriteDB {
       const startLocal = new Date(startDate.getTime() - (startDate.getTimezoneOffset() * 60000)).toISOString();
       const endLocal = new Date(endDate.getTime() - (endDate.getTimezoneOffset() * 60000)).toISOString();
 
-      const response = await databases.listDocuments(
-        DATABASE_ID,
-        FOOD_ENTRIES_COLLECTION_ID,
-        [
-          Query.equal('userId', user.$id),
-          Query.greaterThanEqual('date', startLocal.split('T')[0]),
-          Query.lessThanEqual('date', endLocal.split('T')[0]),
-          Query.limit(500)
-        ]
-      );
-      console.debug('Food entries retrieved for range:', response);
-      return response.documents;
+      // Page through the whole range: a single request is capped
+      const pageSize = 500;
+      const documents: any[] = [];
+      let cursor: string | undefined;
+      do {
+        const response = await databases.listDocuments(
+          DATABASE_ID,
+          FOOD_ENTRIES_COLLECTION_ID,
+          [
+            Query.equal('userId', user.$id),
+            Query.greaterThanEqual('date', startLocal.split('T')[0]),
+            Query.lessThanEqual('date', endLocal.split('T')[0]),
+            Query.limit(pageSize),
+            ...(cursor ? [Query.cursorAfter(cursor)] : []),
+          ]
+        );
+        documents.push(...response.documents);
+        cursor = response.documents.length === pageSize ? response.documents[pageSize - 1].$id : undefined;
+      } while (cursor);
+      console.debug('Food entries retrieved for range:', documents.length);
+      return documents;
     } catch (error) {
       console.error('Get food entries for range error:', error);
       throw error;
@@ -212,71 +220,18 @@ export class AppwriteDB {
     }
   }
 
-  // Get all calories for a particular date
-  static async getMonthlyCalories(date: Date) {
-    try {
-      const user = await getCurrentAccountUser();
-      const localDateTime = new Date(date.getTime() - (date.getTimezoneOffset() * 60000)).toISOString();
-
-      const response = await databases.listDocuments(
-        DATABASE_ID,
-        MONTHLY_CALORIES_COLLECTION_ID,
-        [
-          Query.equal('userId', user.$id),
-          Query.startsWith('date', localDateTime.substring(0, 7)),
-          Query.limit(40)
-        ]
-      );
-      console.debug('Food entries retrieved:', response);
-      return response.documents;
-    } catch (error) {
-      console.error('Get all calories for month error:', error);
-      throw error;
+  // Total calories per day (keyed by YYYY-MM-DD), derived from the food entries
+  static async getDailyCalories(startDate: Date, endDate: Date): Promise<Record<string, number>> {
+    const entries = await AppwriteDB.getFoodEntriesForDateRange(startDate, endDate);
+    const totals: Record<string, number> = {};
+    for (const entry of entries) {
+      const day = entry.date.substring(0, 10);
+      totals[day] = (totals[day] ?? 0) + Number(entry.calories);
     }
-  }
-
-  static async createMonthlyCaloryForDay(date: Date, totalCalories: number) {
-    try {
-      const localDateTime = new Date(date.getTime() - (date.getTimezoneOffset() * 60000)).toISOString();
-
-      const response = await databases.createDocument(
-        DATABASE_ID,
-        MONTHLY_CALORIES_COLLECTION_ID ,
-        'unique()',
-        {
-          userId: (await getCurrentAccountUser()).$id,
-          date: localDateTime.substring(0, 10),
-          totalCalories: totalCalories
-        }
-      );
-      console.debug('User settings saved:', response);
-      return response;
-    } catch (error) {
-      console.error('Save user settings error:', error);
-      throw error;
+    for (const day in totals) {
+      totals[day] = Math.round(totals[day]);
     }
-  }
-
-  static async updateMonthlyCaloryForDay(id: string, date: Date, totalCalories: number) {
-    try {
-      const localDateTime = new Date(date.getTime() - (date.getTimezoneOffset() * 60000)).toISOString();
-
-      const response = await databases.updateDocument(
-        DATABASE_ID,
-        MONTHLY_CALORIES_COLLECTION_ID ,
-        id,
-        {
-          userId: (await getCurrentAccountUser()).$id,
-          date: localDateTime.substring(0, 10),
-          totalCalories: totalCalories
-        }
-      );
-      console.debug('User settings saved:', response);
-      return response;
-    } catch (error) {
-      console.error('Save user settings error:', error);
-      throw error;
-    }
+    return totals;
   }
 
   // get user's settings

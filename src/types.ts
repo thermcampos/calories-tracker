@@ -40,12 +40,6 @@ export type UserSettings = {
   updatedAt?: string;
 };
 
-export type DailyTotalCalories = {
-  documentId: string;
-  day: number;
-  totalCalories: number;
-};
-
 export type SharedDay = {
   id?: string;
   shareId: string;
