@@ -17,7 +17,7 @@ import {
   RegularItem,
   UserSettings,
 } from './types.js';
-import { AppwriteAuth, AppwriteDB, REGULAR_ITEMS_COLLECTION_ID } from './appwrite.js';
+import { AppwriteAuth, AppwriteDB, REGULAR_ITEMS_COLLECTION_ID, SHARE_TTL_DAYS } from './appwrite.js';
 import swal from 'sweetalert';
 import {
   closeMobileMenu,
@@ -492,6 +492,7 @@ async function toggleSettingsView() {
 
       await loadRegularItems();
       renderRegularItemsList();
+      await loadSharedLinks();
 
       // Hide goal form if open
       const goalFormContainer = document.getElementById('goalFormContainer');
@@ -3263,7 +3264,7 @@ async function handleShareClick() {
     const sharedDay = await AppwriteDB.createSharedDay(selectedDate, foodEntries);
 
     // Generate share URL
-    const shareUrl = `${window.location.origin}${window.location.pathname}?share=${sharedDay.shareId}`;
+    const shareUrl = buildShareUrl(sharedDay.shareId);
 
     // Show modal with link
     getInputById('share-link-input').value = shareUrl;
@@ -3275,6 +3276,80 @@ async function handleShareClick() {
     console.error('Share error:', error);
     if (error instanceof Error) {
       swal('Oh no!', 'Failed to create share link: ' + error.message, 'error');
+    }
+  }
+}
+
+const buildShareUrl = (shareId: string) =>
+  `${window.location.origin}${window.location.pathname}?share=${shareId}`;
+
+async function loadSharedLinks() {
+  const container = getDivById('sharedLinksContainer');
+
+  try {
+    const links = await AppwriteDB.getSharedDays();
+    if (links.length === 0) {
+      container.innerHTML = '<div class="no-goals-msg">No shared links.</div>';
+      return;
+    }
+
+    container.innerHTML = links.map(link => {
+      const expires = new Date(Date.parse(link.$createdAt) + SHARE_TTL_DAYS * 24 * 60 * 60 * 1000);
+      const expired = expires.getTime() <= Date.now();
+      return `
+        <div class="goal-card">
+          <div class="goal-card-header">
+            <div class="goal-name">${escapeHtml(link.date)}</div>
+          </div>
+          <div class="goal-summary">
+            <span>${expired ? 'Expired' : `Works until ${escapeHtml(expires.toLocaleDateString('en-US'))}`}</span>
+          </div>
+          <div class="goal-actions">
+            ${expired ? '' : `<button class="btn shared-copy-btn" data-share-id="${escapeHtml(link.shareId)}">Copy link</button>`}
+            <button class="btn goal-delete-btn shared-revoke-btn" data-row-id="${escapeHtml(link.$id)}">${expired ? 'Delete' : 'Revoke'}</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    container.querySelectorAll<HTMLButtonElement>('.shared-copy-btn').forEach(button => {
+      button.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(buildShareUrl(button.dataset.shareId ?? ''));
+          button.textContent = 'Copied!';
+        } catch (error) {
+          console.error('Copy error:', error);
+          swal('Oh no!', 'Failed to copy link to clipboard', 'error');
+        }
+      });
+    });
+    container.querySelectorAll<HTMLButtonElement>('.shared-revoke-btn').forEach(button => {
+      button.addEventListener('click', () => handleRevokeShare(button.dataset.rowId ?? ''));
+    });
+  } catch (error) {
+    console.error('Load shared links error:', error);
+    container.innerHTML = '<div class="no-goals-msg">Unable to load shared links.</div>';
+  }
+}
+
+async function handleRevokeShare(id: string) {
+  const willDelete = await swal({
+    title: 'Are you sure?',
+    text: 'Anyone who has this link will no longer be able to open it.',
+    icon: 'warning',
+    dangerMode: true,
+    closeOnEsc: true,
+    buttons: ['No, keep it', 'Yes, remove it!'],
+  });
+  if (!willDelete) return;
+
+  try {
+    await AppwriteDB.deleteSharedDay(id);
+    await loadSharedLinks();
+  } catch (error) {
+    console.error('Revoke share error:', error);
+    if (error instanceof Error) {
+      swal('Oh no!', 'Failed to remove the link: ' + error.message, 'error');
     }
   }
 }
@@ -3315,14 +3390,7 @@ async function checkSharedView() {
 
       // Set shared view mode
       appState.isSharedView = true;
-      appState.sharedData = {
-        shareId: sharedDay.shareId,
-        userId: sharedDay.userId,
-        userName: sharedDay.userName,
-        date: sharedDay.date,
-        foodEntries: sharedDay.foodEntries,
-        createdAt: sharedDay.createdAt
-      };
+      appState.sharedData = sharedDay;
 
       // Parse the date and set as selected date (as local date, not UTC)
       const [year, month, day] = sharedDay.date.split('-').map(Number);

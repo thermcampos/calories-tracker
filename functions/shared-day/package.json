@@ -1,0 +1,14 @@
+{
+  "name": "shared-day",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Appwrite Function: serves one shared day to anyone holding its link",
+  "type": "module",
+  "main": "src/main.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "node-appwrite": "^31.1.0"
+  }
+}

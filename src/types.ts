@@ -40,14 +40,11 @@ export type UserSettings = {
   updatedAt?: string;
 };
 
+// What the holder of a share link gets to see
 export type SharedDay = {
-  id?: string;
-  shareId: string;
-  userId: string;
   userName: string;
   date: string;
   foodEntries: string; // JSON stringified FoodStorage[]
-  createdAt: string;
 };
 
 export type MealPeriod = 'pre-workout' | 'breakfast' | 'second-breakfast' | 'lunch' | 'snacks' | 'dinner' | 'night-snacks';

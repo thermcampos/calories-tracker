@@ -19,7 +19,7 @@ Food Tracker is a client-side PWA for tracking daily food intake, calories, and 
 | `npm run dev` | Start Vite dev server (default port 5173). |
 | `npm run build` | Production build into `dist/`. |
 | `npm run preview` | Preview the production build locally. |
-| `scripts/package-function.sh` | Package the `nutrition-info` function into `dist-functions/nutrition-info.tar.gz` for manual deploy. |
+| `scripts/package-function.sh` | Package the Appwrite Functions into `dist-functions/` for manual deploy. |
 | `node scripts/backup/backup.mjs` | Back up all tables and users (see `scripts/backup/README.md`). |
 
 No test suite, no lint script, no formatter configured.
@@ -153,9 +153,10 @@ Each entry is stored in Appwrite with `time` (HH:MM) and `date` (YYYY-MM-DD). Th
 
 ### Sharing
 
-- Users can share a day's food log. This creates a doc in the `sharedDays` collection with a unique `shareId`.
-- The share link is `?share=<shareId>`.
-- Shared views are read-only and do not require authentication.
+- Sharing a day creates a snapshot row in the `sharedDays` table with a random `shareId`. The link is `?share=<shareId>`.
+- Guests have no access to the table. The `shared-day` Appwrite Function (`functions/shared-day`, execute access `any`) returns one day per token, without the owner's ID.
+- Links expire 30 days after the row's `$createdAt` (`TTL_MS` in the function, `SHARE_TTL_DAYS` in `src/appwrite.ts`). Settings lists them and can revoke them.
+- Function variables: `APPWRITE_DB_ID`, `APPWRITE_SHARED_DAYS_ID`. Scope: `rows.read`. Deploy by hand in both projects (`scripts/package-function.sh`).
 
 ### Timezone Handling (`src/dateUtils.ts`)
 
