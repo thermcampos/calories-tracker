@@ -28,7 +28,7 @@ console.log(`foodNames.json: ${names.length} foods`);
 JS
 
 mkdir -p "$OUT_DIR"
-for name in nutrition-info shared-day; do
+for name in nutrition-info shared-day delete-account; do
   dir="$ROOT/functions/$name"
   archive="$OUT_DIR/$name.tar.gz"
   # 2. Lockfile so the Appwrite build installs exactly what was tested

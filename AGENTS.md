@@ -158,6 +158,13 @@ Each entry is stored in Appwrite with `time` (HH:MM) and `date` (YYYY-MM-DD). Th
 - Links expire 30 days after the row's `$createdAt` (`TTL_MS` in the function, `SHARE_TTL_DAYS` in `src/appwrite.ts`). Settings lists them and can revoke them.
 - Function variables: `APPWRITE_DB_ID`, `APPWRITE_SHARED_DAYS_ID`. Scope: `rows.read`. Deploy by hand in both projects (`scripts/package-function.sh`).
 
+### Your Data (`src/accountData.ts`)
+
+- Settings offers a JSON download of the account and every row the user owns, and account deletion.
+- Deletion runs in the `delete-account` Appwrite Function (`functions/delete-account`, execute access `users`). It takes the user ID from `x-appwrite-user-id` only, deletes their rows, then the account. It returns `done: false` when it runs short of time, and the app calls it again.
+- A new table with a `userId` column must be added to both `EXPORTED_TABLES` and the function.
+- Function variables: `APPWRITE_DB_ID`, `APPWRITE_FOOD_ENTRIES_ID`, `APPWRITE_USER_SETTINGS_ID`, `APPWRITE_SHARED_DAYS_ID`, `APPWRITE_EXERCISE_ENTRIES_ID`, `APPWRITE_REGULAR_ITEMS_ID` (and `APPWRITE_MONTHLY_CALORIES_ID` while the legacy table exists). Scopes: `rows.read`, `rows.write`, `users.write`. Deploy by hand in both projects (`scripts/package-function.sh`).
+
 ### Timezone Handling (`src/dateUtils.ts`)
 
 - If the user sets a timezone in settings, `getCurrentDate()` fetches the current date from `timeapi.io` for that timezone.

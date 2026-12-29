@@ -242,3 +242,13 @@
 .goal-actions .goal-select-btn:hover {
   background: rgba(107, 141, 214, 0.15);
 }
+
+.account-data-text {
+  color: #b0b0b0;
+  font-size: 0.95rem;
+  margin: 0 0 12px;
+}
+
+.account-data-danger {
+  margin-top: 25px;
+}

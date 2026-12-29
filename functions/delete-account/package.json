@@ -1,0 +1,14 @@
+{
+  "name": "delete-account",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Appwrite Function: deletes the calling user's data and account",
+  "type": "module",
+  "main": "src/main.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "node-appwrite": "^31.1.0"
+  }
+}

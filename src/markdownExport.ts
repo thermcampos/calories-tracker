@@ -1,6 +1,6 @@
 import { getInputById } from "./utils/domUtils";
 import { FoodItem, FoodStorage, MealGroup } from "./types";
-import { formatDateForInput, hideLoading, isDateInRangeValid, showLoading } from "./Utils";
+import { downloadFile, formatDateForInput, hideLoading, isDateInRangeValid, showLoading } from "./Utils";
 import { AppwriteDB } from "./appwrite";
 
 export function escapeMarkdownTableCell(text: string): string {
@@ -141,18 +141,6 @@ export function buildExportMarkdown(
   return markdown;
 }
 
-function downloadMarkdownFile(filename: string, content: string) {
-  const blob = new Blob([content], { type: 'text/markdown;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = filename;
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  URL.revokeObjectURL(url);
-}
-
 export async function handleExportMarkdown(currentUser: any | null, todayDateString: string,
   getFoodItemByName: (foodName: string) => FoodItem,
   groupFoodEntriesByMeal: (entries: FoodStorage[]) => MealGroup[]
@@ -209,7 +197,7 @@ export async function handleExportMarkdown(currentUser: any | null, todayDateStr
         getFoodItemByName,
         groupFoodEntriesByMeal);
     const filename = `food-log-export_${startInput}_${endInput}.md`;
-    downloadMarkdownFile(filename, markdown);
+    downloadFile(filename, markdown, 'text/markdown;charset=utf-8');
 
     hideLoading();
   } catch (error) {
