@@ -16,3 +16,8 @@ dev-dist/
 dist-functions/
 functions/*/node_modules/
 functions/nutrition-info/src/foodNames.json
+
+# Local database backups (personal data)
+backup-*.json.gz
+backup.env
+restore.env
