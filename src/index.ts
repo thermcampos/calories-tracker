@@ -1492,13 +1492,6 @@ const setupEventListeners = () => {
     closeAuthModal();
   });
 
-  // Close modal when clicking outside
-  document.getElementById('auth-modal')?.addEventListener('click', (e) => {
-    if (e.target === document.getElementById('auth-modal')) {
-      closeAuthModal();
-    }
-  });
-
   // Search functionality
   getInputById('foodSearchInput').addEventListener('input', function(e: Event) {
     const target = e.target as HTMLInputElement;
