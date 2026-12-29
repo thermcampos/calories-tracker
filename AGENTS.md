@@ -20,6 +20,7 @@ Food Tracker is a client-side PWA for tracking daily food intake, calories, and 
 | `npm run build` | Production build into `dist/`. |
 | `npm run preview` | Preview the production build locally. |
 | `scripts/package-function.sh` | Package the Appwrite Functions into `dist-functions/` for manual deploy. |
+| `node --env-file=delete.env scripts/delete-user.mjs` | List blocked accounts awaiting removal; pass an email to delete one (see `scripts/delete-user.mjs`). |
 | `node scripts/backup/backup.mjs` | Back up all tables and users (see `scripts/backup/README.md`). |
 
 No test suite, no lint script, no formatter configured.
@@ -157,6 +158,13 @@ Each entry is stored in Appwrite with `time` (HH:MM) and `date` (YYYY-MM-DD). Th
 - Guests have no access to the table. The `shared-day` Appwrite Function (`functions/shared-day`, execute access `any`) returns one day per token, without the owner's ID.
 - Links expire 30 days after the row's `$createdAt` (`TTL_MS` in the function, `SHARE_TTL_DAYS` in `src/appwrite.ts`). Settings lists them and can revoke them.
 - Function variables: `APPWRITE_DB_ID`, `APPWRITE_SHARED_DAYS_ID`. Scope: `rows.read`. Deploy by hand in both projects (`scripts/package-function.sh`).
+
+### Your Data (`src/accountData.ts`)
+
+- Settings offers a JSON download of the account and every row the user owns, and account deletion.
+- Deletion runs in the browser (no function: the free plan has two, both taken). It deletes the user's rows in transactions of 100, then blocks the account with `account.updateStatus()`.
+- A browser cannot remove the account. Run `scripts/delete-user.mjs` within 15 days (see `scripts/delete-user.md`).
+- A new table with a `userId` column must be added to `USER_TABLES`.
 
 ### Timezone Handling (`src/dateUtils.ts`)
 

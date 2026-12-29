@@ -21,3 +21,4 @@ functions/nutrition-info/src/foodNames.json
 backup-*.json.gz
 backup.env
 restore.env
+delete.env

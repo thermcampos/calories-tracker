@@ -34,7 +34,8 @@ import {
   timeToMinutes,
   enforceIntegerInput,
   escapeHtml,
-  formatDateForInput
+  formatDateForInput,
+  downloadFile
 } from './Utils';
 import { showAuthForms, toggleAuthForms, showRegisterForm, showLoginForm, hideAuthForms, closeAuthModal } from './auth';
 import { appState } from "./state";
@@ -45,6 +46,7 @@ import { getCurrentDate, type CurrentDateResult } from './utils/dateUtils.js';
 // PWA Service Worker Registration
 import { registerSW } from 'virtual:pwa-register';
 import { handleExportMarkdown, initializeExportDates } from './markdownExport';
+import { collectAccountData, deleteAccount } from './accountData';
 
 const updateSW = registerSW({
   onNeedRefresh() {
@@ -425,6 +427,64 @@ async function handleLogout() {
     hideLoading();
     if (error instanceof Error) {
       swal('Oh no!', 'Logout failed: ' + error.message, 'error');
+    }
+  }
+}
+
+async function handleExportData() {
+  showLoading();
+
+  try {
+    await writeQueue;
+    const data = await collectAccountData();
+    downloadFile(
+      `food-tracker-data_${formatDateForInput(new Date())}.json`,
+      JSON.stringify(data, null, 2),
+      'application/json'
+    );
+  } catch (error) {
+    console.error('Export data error:', error);
+    if (error instanceof Error) {
+      swal('Oh no!', 'Failed to export your data: ' + error.message, 'error');
+    }
+  } finally {
+    hideLoading();
+  }
+}
+
+async function handleDeleteAccount() {
+  if (!currentUser) return;
+
+  // Typing the email keeps a stray click from erasing everything
+  const typed = await swal({
+    title: 'Delete your account?',
+    text: `All your records will be erased for good. Type ${currentUser.email} to confirm.`,
+    icon: 'warning',
+    content: { element: 'input', attributes: { type: 'email', placeholder: 'Your email' } },
+    dangerMode: true,
+    buttons: ['Cancel', 'Delete my account'],
+  });
+  // null means cancelled; with an input, confirming it empty gives ''
+  if (typed === null) return;
+  if (String(typed).trim().toLowerCase() !== currentUser.email.toLowerCase()) {
+    swal('Not deleted', 'The email did not match.', 'info');
+    return;
+  }
+
+  showLoading();
+
+  try {
+    // A write still in flight would recreate data after it was erased
+    await writeQueue;
+    await deleteAccount();
+    hideLoading();
+    await swal('Account closed', 'Your records were erased. Your name and email will be removed within 15 days.', 'success');
+    window.location.reload();
+  } catch (error) {
+    hideLoading();
+    console.error('Delete account error:', error);
+    if (error instanceof Error) {
+      swal('Oh no!', 'Account deletion failed: ' + error.message, 'error');
     }
   }
 }
@@ -1310,6 +1370,10 @@ const setupEventListeners = () => {
 
   // Clear cache button
   getButtonById('clearCacheBtn')?.addEventListener('click', handleClearCache);
+
+  // Your data buttons
+  getButtonById('exportDataBtn').addEventListener('click', handleExportData);
+  getButtonById('deleteAccountBtn').addEventListener('click', handleDeleteAccount);
 
   // Goal management buttons
   document.getElementById('addGoalBtn')?.addEventListener('click', handleAddGoal);
