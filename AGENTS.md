@@ -163,7 +163,7 @@ Each entry is stored in Appwrite with `time` (HH:MM) and `date` (YYYY-MM-DD). Th
 
 - Settings offers a JSON download of the account and every row the user owns, and account deletion.
 - Deletion runs in the browser (no function: the free plan has two, both taken). It deletes the user's rows in transactions of 100, then blocks the account with `account.updateStatus()`.
-- A browser cannot remove the account. Run `scripts/delete-user.mjs` within 15 days (usage at the top of the file).
+- A browser cannot remove the account. Run `scripts/delete-user.mjs` within 15 days (see `scripts/delete-user.md`).
 - A new table with a `userId` column must be added to `USER_TABLES`.
 
 ### Timezone Handling (`src/dateUtils.ts`)
