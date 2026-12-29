@@ -67,6 +67,7 @@ https://calories-tracker.lightroasted.vps-kinghost.net
 Create a `.env` file in the root directory with:
 ```env
 VITE_APPWRITE_ENDPOINT=your_appwrite_endpoint
+VITE_APPWRITE_PROJECT_ID=your_project_id
 VITE_APPWRITE_DBID=your_database_id
 VITE_APPWRITE_FOODENTRIESID=your_food_entries_collection_id
 VITE_APPWRITE_USERSETTINGSID=your_user_settings_collection_id

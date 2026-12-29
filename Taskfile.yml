@@ -43,4 +43,4 @@ tasks:
       - npm run build
       - npx tsc --noEmit
       - npm run lint
-      - bash scripts/quality-gate.sh
+      - doppler run --project calories-tracker --config dev -- bash scripts/quality-gate.sh
