@@ -40,6 +40,20 @@ async function getCurrentAccountUser(): Promise<Models.User<Record<string, unkno
   }
 }
 
+// Asks the server whether the session is still valid, refreshing the cached user.
+// Returns null when there is no session. Other failures (such as being offline) throw.
+async function verifySession(): Promise<Models.User<Record<string, unknown>> | null> {
+  try {
+    const user = await account.get();
+    await setCachedUser(user);
+    return user;
+  } catch (error) {
+    if ((error as { code?: number }).code !== 401) throw error;
+    await clearCachedUser();
+    return null;
+  }
+}
+
 // Auth helper functions
 export class AppwriteAuth {
   // Register new user
@@ -57,6 +71,8 @@ export class AppwriteAuth {
   // Login user
   static async login(email: string, password: string) {
     try {
+      // Another account's cached user must not outlive its session
+      await clearCachedUser();
       const session = await account.createEmailPasswordSession(email, password);
       console.debug('User logged in:', session);
       return session;
@@ -70,31 +86,30 @@ export class AppwriteAuth {
   static async logout() {
     try {
       await account.deleteSession('current');
-      await clearCachedUser();
-      console.debug('User logged out');
     } catch (error) {
-      await clearCachedUser();
-      console.error('Logout error:', error);
-      throw error;
+      // 401: the session is already gone, which is what was asked for
+      if ((error as { code?: number }).code !== 401) {
+        console.error('Logout error:', error);
+        throw error;
+      }
     }
+    await clearCachedUser();
   }
 
-  // Get current user
+  // The logged-in user, checked with the server. Offline, the cached user is trusted.
   static async getCurrentUser() {
     try {
-      const user = await getCurrentAccountUser();
-      return user;
+      return await verifySession();
     } catch (error) {
       console.error('Get user error:', error);
-      return null;
+      return getCachedUser();
     }
   }
 
-  // Check if user is logged in
-  static async isLoggedIn() {
+  // Whether the session the page was loaded with has ended or changed hands
+  static async hasSessionChanged(userId: string) {
     try {
-      await getCurrentAccountUser();
-      return true;
+      return (await verifySession())?.$id !== userId;
     } catch {
       return false;
     }
