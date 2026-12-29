@@ -20,6 +20,7 @@ Food Tracker is a client-side PWA for tracking daily food intake, calories, and 
 | `npm run build` | Production build into `dist/`. |
 | `npm run preview` | Preview the production build locally. |
 | `scripts/package-function.sh` | Package the `nutrition-info` function into `dist-functions/nutrition-info.tar.gz` for manual deploy. |
+| `node scripts/backup/backup.mjs` | Back up all tables and users (see `scripts/backup/README.md`). |
 
 No test suite, no lint script, no formatter configured.
 
