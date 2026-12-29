@@ -38,6 +38,7 @@ import {
 } from './Utils';
 import { showAuthForms, toggleAuthForms, showRegisterForm, showLoginForm, hideAuthForms, closeAuthModal } from './auth';
 import { appState } from "./state";
+import { parseSharedEntries } from './sharedEntries';
 import { getNutritionInfo, NutritionInfo, clearNutritionCache, getCacheStats } from './claudeService';
 import { getCurrentDate, type CurrentDateResult } from './utils/dateUtils.js';
 
@@ -668,12 +669,12 @@ function renderSuggestionCard(entry: any): HTMLElement {
   card.innerHTML = `
     <div class="suggestion-main">
       ${categoryBadge}
-      <div class="suggestion-name">${entry.name}</div>
-      <div class="suggestion-meta">${entry.grams}g • ${entry.calories} cal • ${entry.time}</div>
+      <div class="suggestion-name">${escapeHtml(entry.name)}</div>
+      <div class="suggestion-meta">${escapeHtml(entry.grams)}g • ${escapeHtml(entry.calories)} cal • ${escapeHtml(entry.time)}</div>
     </div>
     <div class="suggestion-actions">
-      <button class="btn-suggestion-select" data-food-name="${entry.name}" data-food-grams="${entry.grams}">Select</button>
-      <button class="btn-suggestion-dismiss" data-suggestion-id="${entry.$id}">Dismiss</button>
+      <button class="btn-suggestion-select" data-food-name="${escapeHtml(entry.name)}" data-food-grams="${escapeHtml(entry.grams)}">Select</button>
+      <button class="btn-suggestion-dismiss" data-suggestion-id="${escapeHtml(entry.$id)}">Dismiss</button>
     </div>
   `;
 
@@ -986,20 +987,20 @@ function renderGoalsList(goals: UserSettings[]) {
   container.innerHTML = goals.map(goal => `
     <div class="goal-card ${goal.isActive ? 'goal-card-active' : ''}">
       <div class="goal-card-header">
-        <div class="goal-name">${goal.goalName}</div>
+        <div class="goal-name">${escapeHtml(goal.goalName)}</div>
         ${goal.isActive ? '<span class="goal-active-badge">&#10003; Active</span>' : ''}
       </div>
       <div class="goal-summary">
-        ${goal.caloriesGoal ? `<span>${goal.caloriesGoal} cal</span>` : ''}
-        ${goal.proteinGoal ? `<span>${goal.proteinGoal}g protein</span>` : ''}
-        ${goal.fatGoal ? `<span>${goal.fatGoal}g fat</span>` : ''}
-        ${goal.carboGoal ? `<span>${goal.carboGoal}g carbs</span>` : ''}
-        ${goal.fiberGoal ? `<span>${goal.fiberGoal}g fiber</span>` : ''}
+        ${goal.caloriesGoal ? `<span>${escapeHtml(goal.caloriesGoal)} cal</span>` : ''}
+        ${goal.proteinGoal ? `<span>${escapeHtml(goal.proteinGoal)}g protein</span>` : ''}
+        ${goal.fatGoal ? `<span>${escapeHtml(goal.fatGoal)}g fat</span>` : ''}
+        ${goal.carboGoal ? `<span>${escapeHtml(goal.carboGoal)}g carbs</span>` : ''}
+        ${goal.fiberGoal ? `<span>${escapeHtml(goal.fiberGoal)}g fiber</span>` : ''}
       </div>
       <div class="goal-actions">
-        <button class="btn goal-edit-btn" data-goal-id="${goal.id}">Edit</button>
-        <button class="btn goal-delete-btn" data-goal-id="${goal.id}">Delete</button>
-        ${!goal.isActive ? `<button class="btn goal-select-btn" data-goal-id="${goal.id}">Select</button>` : ''}
+        <button class="btn goal-edit-btn" data-goal-id="${escapeHtml(goal.id)}">Edit</button>
+        <button class="btn goal-delete-btn" data-goal-id="${escapeHtml(goal.id)}">Delete</button>
+        ${!goal.isActive ? `<button class="btn goal-select-btn" data-goal-id="${escapeHtml(goal.id)}">Select</button>` : ''}
       </div>
     </div>
   `).join('');
@@ -1041,14 +1042,14 @@ function renderRegularItemsList() {
   container.innerHTML = items.map(item => `
     <div class="goal-card">
       <div class="goal-card-header">
-        <div class="goal-name">${item.name}</div>
+        <div class="goal-name">${escapeHtml(item.name)}</div>
         <span class="goal-active-badge">${getMealLabel(item.periodGroup as MealPeriod)}</span>
       </div>
       <div class="goal-summary">
-        <span>${item.grams}g</span>
+        <span>${escapeHtml(item.grams)}g</span>
       </div>
       <div class="goal-actions">
-        <button class="btn goal-delete-btn regular-item-delete-btn" data-regular-id="${item.id}">Delete</button>
+        <button class="btn goal-delete-btn regular-item-delete-btn" data-regular-id="${escapeHtml(item.id)}">Delete</button>
       </div>
     </div>
   `).join('');
@@ -1506,7 +1507,7 @@ function displaySearchResults(results: FoodItem[]) {
     getDivById('searchResults').innerHTML = '<div class="no-results">No foods found. Try a different search term.</div>';
   } else {
     getDivById('searchResults').innerHTML = results.map((food, index) => `
-        <div class="search-result-item" data-index="${index}" onclick="selectFood(${JSON.stringify(food).replace(/"/g, '&quot;')})">
+        <div class="search-result-item" data-index="${index}">
             <div class="food-info">
                 <div class="food-name">${getIcon(food.info.category)} ${food.name}</div>
                 <div class="food-details">${food.info.category} • 100 g</div>
@@ -1514,6 +1515,10 @@ function displaySearchResults(results: FoodItem[]) {
             <div class="food-calories">${food.info.calories} cal</div>
         </div>
     `).join('');
+
+    getDivById('searchResults').querySelectorAll<HTMLElement>('.search-result-item').forEach(item => {
+      item.addEventListener('click', () => selectFood(results[Number(item.dataset.index)]));
+    });
   }
     
   getDivById('searchResults').classList.add('show');
@@ -1595,19 +1600,19 @@ function showAIContent(nutritionInfo: NutritionInfo) {
   // Populate vitamins
   const vitaminsList = document.getElementById('ai-vitamins-list');
   if (vitaminsList) {
-    vitaminsList.innerHTML = nutritionInfo.vitamins.map(v => `<li>${v}</li>`).join('');
+    vitaminsList.innerHTML = nutritionInfo.vitamins.map(v => `<li>${escapeHtml(v)}</li>`).join('');
   }
 
   // Populate minerals
   const mineralsList = document.getElementById('ai-minerals-list');
   if (mineralsList) {
-    mineralsList.innerHTML = nutritionInfo.minerals.map(m => `<li>${m}</li>`).join('');
+    mineralsList.innerHTML = nutritionInfo.minerals.map(m => `<li>${escapeHtml(m)}</li>`).join('');
   }
 
   // Populate benefits
   const benefitsList = document.getElementById('ai-benefits-list');
   if (benefitsList) {
-    benefitsList.innerHTML = nutritionInfo.benefits.map(b => `<li>${b}</li>`).join('');
+    benefitsList.innerHTML = nutritionInfo.benefits.map(b => `<li>${escapeHtml(b)}</li>`).join('');
   }
 
   // Populate notes
@@ -2588,13 +2593,13 @@ function createExerciseCard(entry: ExerciseEntry): HTMLElement {
 
   const metaParts: string[] = [];
   if (entry.duration !== undefined && entry.duration !== null && entry.duration > 0) {
-    metaParts.push(`<span>${entry.duration} min</span>`);
+    metaParts.push(`<span>${escapeHtml(entry.duration)} min</span>`);
   }
   if (entry.calories !== undefined && entry.calories !== null && entry.calories > 0) {
-    metaParts.push(`<span>${entry.calories} cal</span>`);
+    metaParts.push(`<span>${escapeHtml(entry.calories)} cal</span>`);
   }
   if (entry.distance !== undefined && entry.distance !== null && entry.distance > 0) {
-    metaParts.push(`<span>${entry.distance} km</span>`);
+    metaParts.push(`<span>${escapeHtml(entry.distance)} km</span>`);
   }
 
   const metaHtml = metaParts.length > 0
@@ -2611,8 +2616,8 @@ function createExerciseCard(entry: ExerciseEntry): HTMLElement {
       ${observationsHtml}
     </div>
     <div class="exercise-actions">
-      <button class="btn btn-edit exercise-edit-btn" data-exercise-id="${entry.id}">Edit</button>
-      <button class="btn btn-delete exercise-delete-btn" data-exercise-id="${entry.id}">Delete</button>
+      <button class="btn btn-edit exercise-edit-btn" data-exercise-id="${escapeHtml(entry.id)}">Edit</button>
+      <button class="btn btn-delete exercise-delete-btn" data-exercise-id="${escapeHtml(entry.id)}">Delete</button>
     </div>
   `;
 
@@ -2844,10 +2849,10 @@ function createFoodCard(foodData: FoodStorage): HTMLElement {
     <div class="card-header card-header-toggle">
       <div class="card-main-info">
           <div class="food-name-time">
-            <div class="food-name">${foodData.name}</div>
-            <div class="food-time">${foodData.time || new Date().toLocaleTimeString()} • ${foodData.grams}g</div>
+            <div class="food-name">${escapeHtml(foodData.name)}</div>
+            <div class="food-time">${escapeHtml(foodData.time || new Date().toLocaleTimeString())} • ${escapeHtml(foodData.grams)}g</div>
           </div>
-          <div class="calories-display">${foodData.calories} cal</div>
+          <div class="calories-display">${escapeHtml(foodData.calories)} cal</div>
       </div>
       <div class="expand-icon">▼</div>
     </div>
@@ -2856,28 +2861,28 @@ function createFoodCard(foodData: FoodStorage): HTMLElement {
           <div class="nutrition-grid">
             <div class="nutrition-item">
                 <div class="nutrition-label">Protein</div>
-                <div class="nutrition-value">${foodData.protein}g</div>
+                <div class="nutrition-value">${escapeHtml(foodData.protein)}g</div>
             </div>
             <div class="nutrition-item">
                 <div class="nutrition-label">Fat</div>
-                <div class="nutrition-value">${foodData.fat}g</div>
+                <div class="nutrition-value">${escapeHtml(foodData.fat)}g</div>
             </div>
             <div class="nutrition-item">
                 <div class="nutrition-label">Carbs</div>
-                <div class="nutrition-value">${foodData.carbs}g</div>
+                <div class="nutrition-value">${escapeHtml(foodData.carbs)}g</div>
             </div>
             <div class="nutrition-item">
                 <div class="nutrition-label">Fiber</div>
-                <div class="nutrition-value">${foodData.fiber}g</div>
+                <div class="nutrition-value">${escapeHtml(foodData.fiber)}g</div>
             </div>
             <div class="food-is-alkaline hidden">${foodData.alkaline ? 'alkaline' : ''}</div>
           </div>
           <div class="card-actions">
             <span class="muted">${foodFromDatabase.info.category} ${isAlkalineStr}</span>
             <div>
-              <button class="btn btn-copy" data-food-id="${foodData.id}">Copy</button>
-              <button class="btn btn-edit" data-food-id="${foodData.id}">Edit</button>
-              <button class="btn btn-delete" data-food-id="${foodData.id}">Delete</button>
+              <button class="btn btn-copy" data-food-id="${escapeHtml(foodData.id)}">Copy</button>
+              <button class="btn btn-edit" data-food-id="${escapeHtml(foodData.id)}">Edit</button>
+              <button class="btn btn-delete" data-food-id="${escapeHtml(foodData.id)}">Delete</button>
             </div>
           </div>
       </div>
@@ -2917,8 +2922,8 @@ function createRegularCard(item: RegularItem): HTMLElement {
     <div class="card-header card-header-toggle">
       <div class="card-main-info">
           <div class="food-name-time">
-            <div class="food-name">${item.name} <span class="regular-badge">Regular</span></div>
-            <div class="food-time-pending">Planned • ${item.grams}g</div>
+            <div class="food-name">${escapeHtml(item.name)} <span class="regular-badge">Regular</span></div>
+            <div class="food-time-pending">Planned • ${escapeHtml(item.grams)}g</div>
           </div>
           <div class="calories-display-pending">${calories} cal</div>
       </div>
@@ -2947,8 +2952,8 @@ function createRegularCard(item: RegularItem): HTMLElement {
           <div class="card-actions">
             <span class="muted">Not counted in totals yet</span>
             <div>
-              <button class="btn btn-add-regular" data-name="${item.name}" data-period="${item.periodGroup}">Add</button>
-              <button class="btn btn-remove-regular" data-name="${item.name}" data-period="${item.periodGroup}">Remove</button>
+              <button class="btn btn-add-regular" data-name="${escapeHtml(item.name)}" data-period="${escapeHtml(item.periodGroup)}">Add</button>
+              <button class="btn btn-remove-regular" data-name="${escapeHtml(item.name)}" data-period="${escapeHtml(item.periodGroup)}">Remove</button>
             </div>
           </div>
       </div>
@@ -3377,7 +3382,7 @@ function renderSharedDayView() {
   updateCurrentDate();
 
   // Parse food entries
-  const foodEntries: FoodStorage[] = JSON.parse(appState.sharedData.foodEntries);
+  const foodEntries = parseSharedEntries(appState.sharedData.foodEntries);
 
   // Clear container
   const container = getDivById('foodCardsContainer');
@@ -3468,4 +3473,3 @@ function applyReadOnlyMode() {
   }
 }
 
-(window as any).selectFood = selectFood;
