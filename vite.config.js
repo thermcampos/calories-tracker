@@ -46,6 +46,11 @@ const contentSecurityPolicy = () => {
 export default defineConfig({
   base: baseUrl,
   include: ['src', 'vite-end.d.ts'],
+  build: {
+    rolldownOptions: {
+      input: ['index.html', 'legal.html'],
+    },
+  },
 
   plugins: [
     requireAppwriteEnv(),

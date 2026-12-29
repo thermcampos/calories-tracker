@@ -103,10 +103,37 @@
                     <div class="form-group">
                         <input type="password" id="registerPassword" placeholder="Password" required minlength="8">
                     </div>
+                    <p class="auth-legal">Before using the app you will be asked to accept the <a href="legal.html#terms" target="_blank">Terms</a> and the <a href="legal.html#privacy" target="_blank">Privacy Notice</a>.</p>
                     <button type="submit" class="auth-btn">Register</button>
                     <p class="auth-switch">
                         Already have an account?
                         <a href="#" id="showLogin">Login here</a>
+                    </p>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Consent (blocks the app until accepted) -->
+    <div id="consent-modal" class="auth-modal hidden">
+        <div class="auth-modal-content">
+            <div class="auth-form">
+                <h3>Before you continue</h3>
+                <form id="consentForm">
+                    <label class="consent-option">
+                        <input type="checkbox" required>
+                        <span>I am at least 18 and accept the <a href="legal.html#terms" target="_blank">Terms of Service</a>. I have read the <a href="legal.html#privacy" target="_blank">Privacy Notice</a>.</span>
+                    </label>
+                    <label class="consent-option">
+                        <input type="checkbox" required>
+                        <span>I consent to the processing of my health data (body measurements, food and exercise records), including its storage outside my country, such as in Germany.</span>
+                    </label>
+                    <p class="auth-legal"><a href="legal.html#pt" target="_blank" lang="pt-BR">Ler em português</a></p>
+                    <button type="submit" class="auth-btn">Accept and continue</button>
+                    <p class="auth-switch">
+                        <a href="#" id="consentLogout">Log out</a> ·
+                        <a href="#" id="consentExport">Download my data</a> ·
+                        <a href="#" id="consentDelete">Delete account</a>
                     </p>
                 </form>
             </div>
@@ -721,6 +748,11 @@
             </div>
         </div>
     </section>
+
+    <footer class="legal-footer">
+        <a href="legal.html#terms" target="_blank">Terms of Service</a> ·
+        <a href="legal.html#privacy" target="_blank">Privacy Notice</a>
+    </footer>
 
     <script type="module" src="src/index.ts"></script>
 </body>

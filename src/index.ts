@@ -47,6 +47,7 @@ import { getCurrentDate, type CurrentDateResult } from './utils/dateUtils.js';
 import { registerSW } from 'virtual:pwa-register';
 import { handleExportMarkdown, initializeExportDates } from './markdownExport';
 import { collectAccountData, deleteAccount } from './accountData';
+import { hasConsented, recordConsent } from './consent';
 
 const updateSW = registerSW({
   onNeedRefresh() {
@@ -591,8 +592,48 @@ async function handleMobileSettingsClick() {
   await toggleSettingsView();
 }
 
+// Resolves once the user has accepted. Declining means leaving: log out or delete the account.
+function askForConsent(): Promise<void> {
+  const modal = getDivById('consent-modal');
+  const form = document.getElementById('consentForm') as HTMLFormElement;
+  const link = (id: string, action: () => void) => {
+    document.getElementById(id)!.onclick = (e) => {
+      e.preventDefault();
+      action();
+    };
+  };
+  link('consentLogout', handleLogout);
+  link('consentExport', handleExportData);
+  link('consentDelete', handleDeleteAccount);
+
+  hideLoading();
+  modal.classList.remove('hidden');
+
+  return new Promise(resolve => {
+    // The checkboxes are required, so a submit means both are ticked
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      showLoading();
+      try {
+        currentUser = await recordConsent(currentUser);
+        modal.classList.add('hidden');
+        resolve();
+      } catch (error) {
+        hideLoading();
+        console.error('Record consent error:', error);
+        if (error instanceof Error) {
+          swal('Oh no!', 'Saving your consent failed: ' + error.message, 'error');
+        }
+      }
+    };
+  });
+}
+
 async function showMainApp() {
   hideAuthForms();
+  if (currentUser && !hasConsented(currentUser)) {
+    await askForConsent();
+  }
   getDivById('user-info').classList.remove('hidden');
   getDivById('app-content').classList.remove('hidden');
 

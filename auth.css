@@ -706,3 +706,44 @@
         max-width: 300px;
     }
 }
+
+/* Terms, privacy and consent */
+.consent-option {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 15px;
+    font-size: 0.9rem;
+    color: #e0e0e0;
+    text-align: left;
+}
+
+/* Outranks the full-width inputs of .auth-form */
+.auth-form .consent-option input {
+    width: auto;
+    margin: 4px 0 0;
+    flex-shrink: 0;
+}
+
+#consent-modal .auth-modal-content {
+    max-height: 90vh;
+    overflow-y: auto;
+}
+
+.auth-legal {
+    font-size: 0.85rem;
+    color: rgba(200, 200, 200, 0.9);
+}
+
+.consent-option a,
+.auth-legal a,
+.legal-footer a {
+    color: #8FAAE6;
+}
+
+.legal-footer {
+    text-align: center;
+    padding: 24px 0;
+    font-size: 0.85rem;
+    color: #888;
+}

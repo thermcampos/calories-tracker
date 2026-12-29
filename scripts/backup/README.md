@@ -60,7 +60,7 @@ Create a check with a period of 1 day and a grace time of 2 hours, and put its p
    `r2:calories-backups`, with a password and a salt. **Save both in your password manager:**
    without them the copies cannot be read, and the machine holding them may be what you lost.
 5. Set `BACKUP_REMOTE=r2crypt:` in `backup.env`.
-6. In the bucket settings, add a lifecycle rule that deletes objects after 90 days. The script
+6. In the bucket settings, add a lifecycle rule that deletes objects after 45 days. The script
    only removes local files.
 
 To fetch a copy, on any machine with the same rclone configuration:
