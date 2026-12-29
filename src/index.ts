@@ -48,6 +48,7 @@ import { registerSW } from 'virtual:pwa-register';
 import { handleExportMarkdown, initializeExportDates } from './markdownExport';
 import { collectAccountData, deleteAccount } from './accountData';
 import { hasConsented, recordConsent } from './consent';
+import { handleEmailLink, sendVerificationEmail, setupPasswordAndVerification, showVerificationNotice } from './accountEmails';
 
 const updateSW = registerSW({
   onNeedRefresh() {
@@ -147,6 +148,8 @@ async function initializeAuth() {
   showLoading();
 
   try {
+    if (await handleEmailLink()) return;
+
     currentUser = await AppwriteAuth.getCurrentUser();
 
     if (currentUser) {
@@ -180,6 +183,9 @@ async function handleRegister(e: SubmitEvent) {
     // Auto login after registration
     await AppwriteAuth.login(email, password);
     currentUser = await AppwriteAuth.getCurrentUser();
+
+    // The account exists either way: the notice in the app can send the link again
+    sendVerificationEmail().catch(error => console.error('Send verification error:', error));
 
     closeAuthModal();
     await showMainApp();
@@ -639,6 +645,7 @@ async function showMainApp() {
 
   if (currentUser) {
     getDivById('userName').textContent = `Welcome, ${currentUser.name}!`;
+    showVerificationNotice(currentUser.emailVerification);
   }
 
   updateCurrentDate();
@@ -1384,6 +1391,8 @@ const setupEventListeners = () => {
   document.getElementById('loginForm')?.addEventListener('submit', handleLogin);
   document.getElementById('registerForm')?.addEventListener('submit', handleRegister);
   
+  setupPasswordAndVerification();
+
   // Desktop header buttons
   getButtonById('logoutBtn').addEventListener('click', handleLogout);
   getButtonById('settingsBtn').addEventListener('click', toggleSettingsView);

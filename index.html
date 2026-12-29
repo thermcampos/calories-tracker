@@ -83,6 +83,7 @@
                         <input type="password" id="loginPassword" placeholder="Password" required>
                     </div>
                     <button type="submit" class="auth-btn">Login</button>
+                    <p class="auth-switch"><a href="#" id="showForgot">Forgot password?</a></p>
                     <p class="auth-switch">
                         Don't have an account?
                         <a href="#" id="showRegister">Register here</a>
@@ -109,6 +110,37 @@
                         Already have an account?
                         <a href="#" id="showLogin">Login here</a>
                     </p>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Password reset -->
+    <div id="password-modal" class="auth-modal hidden">
+        <div class="auth-modal-content">
+            <button id="close-password-modal" class="close-modal-btn">×</button>
+
+            <div id="forgot-form" class="auth-form hidden">
+                <h3>Reset Your Password</h3>
+                <form id="forgotPasswordForm">
+                    <div class="form-group">
+                        <input type="email" id="forgotEmail" placeholder="Email" autocomplete="email" required>
+                    </div>
+                    <button type="submit" class="auth-btn">Send Reset Link</button>
+                    <p class="auth-switch"><a href="#" id="backToLogin">Back to login</a></p>
+                </form>
+            </div>
+
+            <div id="reset-form" class="auth-form hidden">
+                <h3>Choose a New Password</h3>
+                <form id="resetPasswordForm">
+                    <div class="form-group">
+                        <input type="password" id="newPassword" placeholder="New password" autocomplete="new-password" required minlength="8" maxlength="256">
+                    </div>
+                    <div class="form-group">
+                        <input type="password" id="confirmPassword" placeholder="Repeat the password" autocomplete="new-password" required minlength="8" maxlength="256">
+                    </div>
+                    <button type="submit" class="auth-btn">Change Password</button>
                 </form>
             </div>
         </div>
@@ -268,6 +300,11 @@
     <!-- Main App Content -->
     <main id="app-content" class="hidden">
         <div class="container">
+            <div id="verify-notice" class="verify-notice hidden">
+                <span>Please verify your email address.</span>
+                <button type="button" id="resendVerificationBtn" class="header-btn">Send the link</button>
+            </div>
+
             <div class="date-display" id="currentDate"></div>
             
             <div class="calories-banner">
