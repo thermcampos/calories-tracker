@@ -747,3 +747,37 @@
     font-size: 0.85rem;
     color: #888;
 }
+
+.verify-notice {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 12px;
+    margin-bottom: 15px;
+    border: 1px solid #6B8DD6;
+    border-radius: 6px;
+    color: #e0e0e0;
+}
+
+/* The display above would otherwise win over .hidden */
+.verify-notice.hidden {
+    display: none;
+}
+
+.show-password {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 15px;
+    font-size: 0.9rem;
+    color: rgba(200, 200, 200, 0.9);
+    cursor: pointer;
+}
+
+/* Outranks the full-width inputs of .auth-form */
+.auth-form .show-password input {
+    width: auto;
+    margin: 0;
+}

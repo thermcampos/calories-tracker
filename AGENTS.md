@@ -171,6 +171,11 @@ Each entry is stored in Appwrite with `time` (HH:MM) and `date` (YYYY-MM-DD). Th
 - `legal.html` holds the Terms and the Privacy Notice, English first, then Brazilian Portuguese. Keep the two in step, and update it when data collection, providers or retention change.
 - `showMainApp()` blocks until the account preferences hold consent for `TERMS_VERSION` (`src/consent.ts`). Bump it, with the effective date in `legal.html`, to ask everyone again.
 
+### Password reset and email verification (`src/accountEmails.ts`)
+
+- Appwrite emails a link back to the app with `?action=recover|verify&userId&secret`. The link's host must be a web platform in that Appwrite project.
+- Verification is asked for, not enforced: unverified users see a notice and can use the app.
+
 ### Timezone Handling (`src/dateUtils.ts`)
 
 - If the user sets a timezone in settings, `getCurrentDate()` fetches the current date from `timeapi.io` for that timezone.
