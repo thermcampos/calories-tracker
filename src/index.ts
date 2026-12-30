@@ -913,6 +913,14 @@ function findAlternatives(
     .sort((a, b) => a.food.name.localeCompare(b.food.name));
 }
 
+function showAlternativesContainer() {
+  const container = document.getElementById('alternatives-container');
+  if (container) {
+    container.classList.remove('display-none');
+    container.classList.add('display-block');
+  }
+}
+
 function hideAlternativesContainer() {
   const container = document.getElementById('alternatives-container');
   if (container) {
@@ -936,6 +944,9 @@ function updateAlternativesDisplay() {
     list.innerHTML = '';
     return;
   }
+
+  // Adding or clearing a food hides the panel while its toggle stays on
+  showAlternativesContainer();
 
   const gramsInput = getInputById('gramAmount');
   const grams = parseFloat(gramsInput.value);
@@ -977,12 +988,8 @@ function updateAlternativesDisplay() {
 
 function handleAlternativesCheckboxChange(e: Event) {
   const checkbox = e.target as HTMLInputElement;
-  const container = document.getElementById('alternatives-container');
-  if (!container) return;
-
   if (checkbox.checked) {
-    container.classList.remove('display-none');
-    container.classList.add('display-block');
+    showAlternativesContainer();
     updateAlternativesDisplay();
   } else {
     hideAlternativesContainer();
@@ -2099,6 +2106,7 @@ const addFood = async () => {
   getInputById('periodGroup').value = '';
   setRegularCheckboxMode(false);
   showFoodPreview(false);
+  hideAlternativesContainer();
   hideAINutritionCard();
 
   const saved = await persistNewFoodEntry(entry);

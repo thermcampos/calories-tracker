@@ -688,6 +688,60 @@ label {
     color: #e0e0e0;
 }
 
+.toggle-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 10px 0;
+}
+
+.toggle-btn {
+    position: relative;
+    flex: 1 1 140px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+    padding: 12px;
+    border: 1px solid #6B8DD6;
+    border-radius: 6px;
+    background: transparent;
+    color: #e0e0e0;
+    font: inherit;
+    font-size: 0.95rem;
+    font-weight: 600;
+    text-align: center;
+    cursor: pointer;
+    user-select: none;
+}
+
+.toggle-btn:hover {
+    background: rgba(107, 141, 214, 0.2);
+}
+
+.toggle-btn:has(input:checked) {
+    background: #6B8DD6;
+    color: white;
+}
+
+.toggle-btn:has(input:focus-visible),
+.toggle-btn:focus-visible {
+    outline: 2px solid white;
+    outline-offset: 2px;
+}
+
+/* Hidden from sight only: it keeps keyboard and screen reader behaviour */
+.toggle-btn input {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+}
+
+.toggle-btn.hidden {
+    display: none;
+}
+
 .add-btn {
     padding: 17px 25px;
     background: linear-gradient(135deg, #4CAF50, #45a049);
@@ -1690,30 +1744,6 @@ label {
 .btn-dismiss-suggestions:hover {
     background: #404040;
     color: #fff;
-}
-
-.btn-load-suggestions {
-    width: 100%;
-    padding: 14px;
-    background: linear-gradient(135deg, #6B8DD6, #8E99F3);
-    color: white;
-    border: none;
-    border-radius: 6px;
-    cursor: pointer;
-    font-size: 0.95rem;
-    font-weight: 600;
-    transition: all 0.2s ease;
-    margin-bottom: 20px;
-    box-shadow: 0 2px 8px rgba(107, 141, 214, 0.2);
-}
-
-.btn-load-suggestions:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(107, 141, 214, 0.4);
-}
-
-.btn-load-suggestions.hidden {
-    display: none;
 }
 
 .suggestions-section.hidden {
