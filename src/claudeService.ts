@@ -59,8 +59,7 @@ function cacheNutrition(foodName: string, grams: number, info: NutritionInfo): v
   try {
     const key = getCacheKey(foodName, grams);
     localStorage.setItem(key, JSON.stringify(info));
-    const stats = getCacheStats();
-    console.log(`Cached nutrition info for: ${key} (total cached: ${stats.size})`);
+    console.log(`Cached nutrition info for: ${key}`);
   } catch (error) {
     console.error('Error writing to cache:', error);
     // If localStorage is full, try to clear some space
@@ -121,34 +120,5 @@ export function clearNutritionCache(): void {
     console.log(`Cleared nutrition cache (${keys.length} entries removed)`);
   } catch (error) {
     console.error('Error clearing cache:', error);
-  }
-}
-
-/**
- * Get cache statistics including size and storage usage
- */
-export function getCacheStats(): { size: number; keys: string[]; sizeInBytes: number; sizeInKB: number } {
-  try {
-    const keys = Object.keys(localStorage).filter(key => key.startsWith(CACHE_PREFIX));
-
-    // Calculate total size in bytes
-    let totalBytes = 0;
-    keys.forEach(key => {
-      const value = localStorage.getItem(key);
-      if (value) {
-        // Each character in localStorage is stored as UTF-16, which is 2 bytes per character
-        totalBytes += (key.length + value.length) * 2;
-      }
-    });
-
-    return {
-      size: keys.length,
-      keys: keys.map(k => k.replace(CACHE_PREFIX, '')),
-      sizeInBytes: totalBytes,
-      sizeInKB: Math.round(totalBytes / 1024 * 100) / 100
-    };
-  } catch (error) {
-    console.error('Error getting cache stats:', error);
-    return { size: 0, keys: [], sizeInBytes: 0, sizeInKB: 0 };
   }
 }

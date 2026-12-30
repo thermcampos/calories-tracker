@@ -143,7 +143,6 @@ Each entry is stored in Appwrite with `time` (HH:MM) and `date` (YYYY-MM-DD). Th
 - `UserSettings` collection stores both global settings (body weight, height, BMI, timezone) and named nutrition goals.
 - Global settings are identified by the absence of `goalName`.
 - Goals have `goalName`, macro targets, and `isActive`. Only one goal can be active at a time.
-- The settings page also shows AI nutrition cache stats and allows clearing the cache.
 
 ### AI Nutrition (`src/claudeService.ts`)
 
@@ -153,7 +152,7 @@ Each entry is stored in Appwrite with `time` (HH:MM) and `date` (YYYY-MM-DD). Th
 - It looks the food up in the shared `nutritionCache` collection (row ID = sha256 of the name); on a miss it calls `claude-haiku-5-5` with structured outputs (`output_config.format`) for pt-BR JSON and stores the result for every user.
 - Function variables: `ANTHROPIC_API_KEY`, `APPWRITE_DB_ID`, `APPWRITE_NUTRITION_CACHE_ID` (and optionally `APPWRITE_API_KEY` if the dynamic key isn't used). Scopes: `rows.read`, `rows.write`.
 - Results are also cached in `localStorage` with key prefix `nutrition_cache_<foodName>_<grams>`.
-- The cache is cleared via a button in settings.
+- The `localStorage` cache is cleared on account deletion, or when storage is full.
 
 ### Sharing
 
