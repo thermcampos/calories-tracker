@@ -40,6 +40,7 @@ import { showAuthForms, showLoginForm, hideAuthForms, closeAuthModal, setupShowP
 import { appState } from "./state";
 import { parseSharedEntries } from './sharedEntries';
 import { getNutritionInfo, NutritionInfo } from './claudeService';
+import { mainMacro, type Macro } from './macros';
 import { getCurrentDate, type CurrentDateResult } from './utils/dateUtils.js';
 
 // PWA Service Worker Registration
@@ -1341,6 +1342,9 @@ const setupEventListeners = () => {
   setupPasswordAndVerification();
   setupShowPassword();
 
+  document.querySelectorAll('.macro-filter').forEach(button => button.addEventListener('click', handleMacroCardClick));
+  getButtonById('clearMacroFilterBtn').addEventListener('click', () => setMacroFilter(null));
+
   // Desktop header buttons
   getButtonById('logoutBtn').addEventListener('click', handleLogout);
   getButtonById('homeBtn').addEventListener('click', showHome);
@@ -2096,6 +2100,7 @@ const addFood = async () => {
 
   const markAsRegular = getInputById('markAsRegular').checked;
 
+  appState.macroFilter = null;
   currentFoodEntries.push(entry);
   renderFoodEntries(currentFoodEntries);
 
@@ -2478,6 +2483,54 @@ async function loadFoodEntries(date: Date) {
   }
 }
 
+// Hides rather than removes: the day's totals are read back from the cards
+function applyMacroFilter() {
+  const filter = appState.macroFilter;
+
+  document.querySelectorAll<HTMLButtonElement>('.macro-filter').forEach(button => {
+    button.setAttribute('aria-pressed', String(button.dataset.macro === filter));
+  });
+
+  let shown = 0;
+  getDivById('foodCardsContainer').querySelectorAll<HTMLElement>('.meal-group').forEach(group => {
+    let matches = 0;
+    group.querySelectorAll<HTMLElement>('.food-card').forEach(card => {
+      const match = !filter || card.dataset.macro === filter;
+      card.classList.toggle('hidden', !match);
+      if (match) matches++;
+    });
+    group.classList.toggle('hidden', matches === 0);
+    shown += matches;
+
+    // A filtered food must be visible without opening its meal
+    if (filter) {
+      group.querySelectorAll('.collapsed').forEach(element => element.classList.remove('collapsed'));
+      group.querySelector('.meal-group-toggle')?.classList.remove('rotated');
+    }
+  });
+
+  getDivById('macroFilterStatus').classList.toggle('hidden', !filter);
+  getDivById('macroFilterText').textContent = !filter ? ''
+    : shown > 0 ? `Showing foods that are mostly ${filter}` : `No foods logged that are mostly ${filter}`;
+}
+
+function setMacroFilter(macro: Macro | null) {
+  appState.macroFilter = macro;
+  // Drawn again so that clearing the filter closes the meals it opened
+  renderFoodEntries(currentFoodEntries);
+}
+
+function handleMacroCardClick(e: Event) {
+  const macro = (e.currentTarget as HTMLElement).dataset.macro as Macro;
+  if (appState.macroFilter === macro) {
+    setMacroFilter(null);
+    return;
+  }
+  setMacroFilter(macro);
+  // The log is below the Add Food panel, usually off screen
+  getDivById('macroFilterStatus').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
 function renderFoodEntries(entries: FoodStorage[]) {
   const container = getDivById('foodCardsContainer');
   container.innerHTML = '';
@@ -2547,6 +2600,8 @@ function renderFoodEntries(entries: FoodStorage[]) {
   getDivById('fatValue').textContent = (Math.round(totalFat * 10) / 10).toString();
   getDivById('carboValue').textContent = (Math.round(totalCarbs * 10) / 10).toString();
   getDivById('fiberValue').textContent = (Math.round(totalFiber * 10) / 10).toString();
+
+  applyMacroFilter();
 }
 
 // ---- Exercise Check-in ----
@@ -2888,6 +2943,7 @@ function createFoodCard(foodData: FoodStorage): HTMLElement {
   const card = document.createElement('div');
   card.className = 'food-card';
   card.setAttribute('data-id', foodData.id || '');
+  card.dataset.macro = mainMacro(foodData) ?? '';
 
   const foodFromDatabase = getFoodItemByName(foodData.name);
   const isAlkalineStr = foodFromDatabase.info.alkaline ? '-A' : '';
@@ -3137,6 +3193,9 @@ const selectDate = async (date: Date) => {
   // An edit belongs to the day it started on. A copy is kept, to allow copying across days.
   if (getInputById('foodIdToUpdate').value && formatDateForInput(date) !== formatDateForInput(selectedDate)) {
     clearEditing();
+  }
+  if (formatDateForInput(date) !== formatDateForInput(selectedDate)) {
+    appState.macroFilter = null;
   }
   selectedDate = date;
   updateCurrentDate();
@@ -3550,6 +3609,9 @@ function renderSharedDayView() {
 }
 
 function applyReadOnlyMode() {
+  // Filtering belongs to the owner's log
+  document.querySelectorAll<HTMLButtonElement>('.macro-filter').forEach(button => button.disabled = true);
+
   // Hide add food section
   const addFoodSection = document.querySelector('.add-food-section');
   if (addFoodSection) {

@@ -131,6 +131,10 @@ Food entries are grouped into `MealPeriod`s:
 
 Each entry is stored in Appwrite with `time` (HH:MM) and `date` (YYYY-MM-DD). The UI groups entries by period based on the `time` field.
 
+### Macro filter
+
+The Protein, Fat and Carbs cards filter the food log to foods whose main macro (most calories, `src/macros.ts`) matches. It only hides cards: the day's calories and alkaline share are read back from the DOM, so filtered cards must stay in it.
+
 ### Calendar
 
 - A custom-built calendar renders days for the current month.
