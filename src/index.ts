@@ -37,7 +37,7 @@ import {
   formatDateForInput,
   downloadFile
 } from './Utils';
-import { showAuthForms, toggleAuthForms, showRegisterForm, showLoginForm, hideAuthForms, closeAuthModal, setupShowPassword } from './auth';
+import { showAuthForms, showLoginForm, hideAuthForms, closeAuthModal, setupShowPassword } from './auth';
 import { appState } from "./state";
 import { parseSharedEntries } from './sharedEntries';
 import { getNutritionInfo, NutritionInfo, clearNutritionCache, getCacheStats } from './claudeService';
@@ -48,7 +48,7 @@ import { registerSW } from 'virtual:pwa-register';
 import { handleExportMarkdown, initializeExportDates } from './markdownExport';
 import { collectAccountData, deleteAccount } from './accountData';
 import { hasConsented, recordConsent } from './consent';
-import { handleEmailLink, sendVerificationEmail, setupPasswordAndVerification, showVerificationNotice } from './accountEmails';
+import { handleEmailLink, setupPasswordAndVerification, showVerificationNotice } from './accountEmails';
 
 const updateSW = registerSW({
   onNeedRefresh() {
@@ -168,40 +168,6 @@ async function initializeAuth() {
 }
 
 
-
-async function handleRegister(e: SubmitEvent) {
-  e.preventDefault();
-  showLoading();
-
-  const name = getInputById('registerName').value;
-  const email = getInputById('registerEmail').value;
-  const password = getInputById('registerPassword').value;
-
-  try {
-    await AppwriteAuth.register(email, password, name);
-
-    // Auto login after registration
-    await AppwriteAuth.login(email, password);
-    currentUser = await AppwriteAuth.getCurrentUser();
-
-    // The account exists either way: the notice in the app can send the link again
-    sendVerificationEmail().catch(error => console.error('Send verification error:', error));
-
-    closeAuthModal();
-    await showMainApp();
-    await initTimezone();
-    await selectDate(selectedDate);
-
-    swal('Registration successful! Welcome to Food Tracker.');
-  } catch (error) {
-    console.error('Registration error:', error);
-    if (error instanceof Error) {
-      swal('Oh no!', 'Registration failed: ' + error.message, 'error');
-    }
-  } finally {
-    hideLoading();
-  }
-}
 
 async function handleLogin(e: SubmitEvent) {
   e.preventDefault();
@@ -1372,24 +1338,12 @@ const setupEventListeners = () => {
     previousMonth();
   });
 
-  // Form switching
-  document.getElementById('showRegister')?.addEventListener('click', (e) => {
-      e.preventDefault();
-      toggleAuthForms();
-  });
-  
-  document.getElementById('showLogin')?.addEventListener('click', (e) => {
-      e.preventDefault();
-      toggleAuthForms();
-  });
-
   getButtonById('cancel-food-btn').addEventListener('click', () => {
     clearEditing();
   });
 
   // Auth forms
   document.getElementById('loginForm')?.addEventListener('submit', handleLogin);
-  document.getElementById('registerForm')?.addEventListener('submit', handleRegister);
   
   setupPasswordAndVerification();
   setupShowPassword();
@@ -1473,9 +1427,6 @@ const setupEventListeners = () => {
   });
 
   // Landing page CTA button event listeners
-  document.getElementById('cta-register-btn')?.addEventListener('click', () => {
-    showRegisterForm();
-  });
   document.getElementById('cta-login-btn')?.addEventListener('click', () => {
     showLoginForm();
   });
@@ -1484,10 +1435,6 @@ const setupEventListeners = () => {
   document.getElementById('open-login-btn')?.addEventListener('click', () => {
     showLoginForm();
   });
-  document.getElementById('open-register-btn')?.addEventListener('click', () => {
-    showRegisterForm();
-  });
-
   // Close auth modal
   document.getElementById('close-auth-modal')?.addEventListener('click', () => {
     closeAuthModal();

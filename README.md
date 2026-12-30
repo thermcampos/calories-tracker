@@ -11,7 +11,7 @@ https://calories-tracker.lightroasted.vps-kinghost.net
 ## ✨ Features
 
 ### 🔐 User Authentication
-- **User Registration & Login**: Secure authentication powered by Appwrite
+- **Invite-only Login**: Secure authentication powered by Appwrite
 - **Session Management**: Persistent login sessions with automatic logout
 - **User Profiles**: Personalized experience for each user
 
@@ -136,7 +136,7 @@ The application includes a comprehensive local food database featuring:
 ## 🎯 Core Functionality
 
 ### Authentication Flow
-1. User registers or logs in through Appwrite
+1. User logs in through Appwrite, with an account created by invitation ([scripts/invite-user.md](scripts/invite-user.md))
 2. Session management maintains login state
 3. All food entries are tied to authenticated users
 
