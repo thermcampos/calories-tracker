@@ -58,6 +58,24 @@ async function verifySession(): Promise<Models.User<Record<string, unknown>> | n
   }
 }
 
+const PAGE_SIZE = 500;
+
+// Every row the queries match: a single request is capped, at 25 rows by default
+export async function listAllRows(collectionId: string, queries: string[]) {
+  const rows: any[] = [];
+  let cursor: string | undefined;
+  do {
+    const { documents } = await databases.listDocuments(DATABASE_ID, collectionId, [
+      ...queries,
+      Query.limit(PAGE_SIZE),
+      ...(cursor ? [Query.cursorAfter(cursor)] : []),
+    ]);
+    rows.push(...documents);
+    cursor = documents.length === PAGE_SIZE ? documents[PAGE_SIZE - 1].$id : undefined;
+  } while (cursor);
+  return rows;
+}
+
 // Auth helper functions
 export class AppwriteAuth {
   // Login user
@@ -177,25 +195,11 @@ export class AppwriteDB {
       const startLocal = new Date(startDate.getTime() - (startDate.getTimezoneOffset() * 60000)).toISOString();
       const endLocal = new Date(endDate.getTime() - (endDate.getTimezoneOffset() * 60000)).toISOString();
 
-      // Page through the whole range: a single request is capped
-      const pageSize = 500;
-      const documents: any[] = [];
-      let cursor: string | undefined;
-      do {
-        const response = await databases.listDocuments(
-          DATABASE_ID,
-          FOOD_ENTRIES_COLLECTION_ID,
-          [
-            Query.equal('userId', user.$id),
-            Query.greaterThanEqual('date', startLocal.split('T')[0]),
-            Query.lessThanEqual('date', endLocal.split('T')[0]),
-            Query.limit(pageSize),
-            ...(cursor ? [Query.cursorAfter(cursor)] : []),
-          ]
-        );
-        documents.push(...response.documents);
-        cursor = response.documents.length === pageSize ? response.documents[pageSize - 1].$id : undefined;
-      } while (cursor);
+      const documents = await listAllRows(FOOD_ENTRIES_COLLECTION_ID, [
+        Query.equal('userId', user.$id),
+        Query.greaterThanEqual('date', startLocal.split('T')[0]),
+        Query.lessThanEqual('date', endLocal.split('T')[0]),
+      ]);
       console.debug('Food entries retrieved for range:', documents.length);
       return documents;
     } catch (error) {
@@ -210,17 +214,12 @@ export class AppwriteDB {
       const user = await getCurrentAccountUser();
       const localDateTime = new Date(date.getTime() - (date.getTimezoneOffset() * 60000)).toISOString();
 
-      const response = await databases.listDocuments(
-        DATABASE_ID,
-        FOOD_ENTRIES_COLLECTION_ID,
-        [
-          Query.equal('userId', user.$id),
-          Query.equal('date', localDateTime.split('T')[0]),
-          Query.limit(50)
-        ]
-      );
-      console.debug('Food entries retrieved:', response);
-      return response.documents;
+      const rows = await listAllRows(FOOD_ENTRIES_COLLECTION_ID, [
+        Query.equal('userId', user.$id),
+        Query.equal('date', localDateTime.split('T')[0]),
+      ]);
+      console.debug('Food entries retrieved:', rows);
+      return rows;
     } catch (error) {
       console.error('Get food entries error:', error);
       throw error;
@@ -246,15 +245,11 @@ export class AppwriteDB {
     try {
       const user = await getCurrentAccountUser();
 
-      const response = await databases.listDocuments(
-        DATABASE_ID,
-        USER_SETTINGS_COLLECTION_ID,
-        [
-          Query.equal('userId', user.$id),
-        ]
-      );
-      console.debug('User settings retrieved:', response);
-      return response.documents;
+      const rows = await listAllRows(USER_SETTINGS_COLLECTION_ID, [
+        Query.equal('userId', user.$id),
+      ]);
+      console.debug('User settings retrieved:', rows);
+      return rows;
     } catch (error) {
       console.error('Get user settings error:', error);
       throw error;
@@ -426,16 +421,10 @@ export class AppwriteDB {
   // The user's own share links, newest first
   static async getSharedDays() {
     const user = await getCurrentAccountUser();
-    const response = await databases.listDocuments(
-      DATABASE_ID,
-      SHARED_DAYS_COLLECTION_ID,
-      [
-        Query.equal('userId', user.$id),
-        Query.orderDesc('$createdAt'),
-        Query.limit(100)
-      ]
-    );
-    return response.documents;
+    return listAllRows(SHARED_DAYS_COLLECTION_ID, [
+      Query.equal('userId', user.$id),
+      Query.orderDesc('$createdAt'),
+    ]);
   }
 
   // Revokes the link
@@ -489,17 +478,12 @@ export class AppwriteDB {
       const user = await getCurrentAccountUser();
       const localDateTime = new Date(date.getTime() - (date.getTimezoneOffset() * 60000)).toISOString();
 
-      const response = await databases.listDocuments(
-        DATABASE_ID,
-        EXERCISE_ENTRIES_COLLECTION_ID,
-        [
-          Query.equal('userId', user.$id),
-          Query.equal('date', localDateTime.split('T')[0]),
-          Query.limit(50)
-        ]
-      );
-      console.debug('Exercise entries retrieved:', response);
-      return response.documents;
+      const rows = await listAllRows(EXERCISE_ENTRIES_COLLECTION_ID, [
+        Query.equal('userId', user.$id),
+        Query.equal('date', localDateTime.split('T')[0]),
+      ]);
+      console.debug('Exercise entries retrieved:', rows);
+      return rows;
     } catch (error) {
       console.error('Get exercise entries error:', error);
       throw error;
@@ -526,16 +510,11 @@ export class AppwriteDB {
     try {
       const user = await getCurrentAccountUser();
 
-      const response = await databases.listDocuments(
-        DATABASE_ID,
-        REGULAR_ITEMS_COLLECTION_ID,
-        [
-          Query.equal('userId', user.$id),
-          Query.limit(200)
-        ]
-      );
-      console.debug('Regular items retrieved:', response);
-      return response.documents;
+      const rows = await listAllRows(REGULAR_ITEMS_COLLECTION_ID, [
+        Query.equal('userId', user.$id),
+      ]);
+      console.debug('Regular items retrieved:', rows);
+      return rows;
     } catch (error) {
       console.error('Get regular items error:', error);
       throw error;

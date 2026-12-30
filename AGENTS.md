@@ -22,6 +22,7 @@ Food Tracker is a client-side PWA for tracking daily food intake, calories, and 
 | `scripts/package-function.sh` | Package the Appwrite Functions into `dist-functions/` for manual deploy. |
 | `node --env-file=delete.env scripts/delete-user.mjs` | List blocked accounts awaiting removal; pass an email to delete one (see `scripts/delete-user.mjs`). |
 | `node --env-file=delete.env scripts/invite-user.mjs <email> <name>` | Create an account for an invited person (see `scripts/invite-user.md`). |
+| `node --env-file=schema.env scripts/apply-schema.mjs` | Show, or with `--yes` apply, column limits and indexes (see `scripts/apply-schema.md`). |
 | `node scripts/backup/backup.mjs` | Back up all tables and users (see `scripts/backup/README.md`). |
 
 No test suite, no lint script, no formatter configured.
@@ -199,6 +200,7 @@ Each entry is stored in Appwrite with `time` (HH:MM) and `date` (YYYY-MM-DD). Th
 - **Imports**: Mix of `.js` extensions (`./types.js`, `./appwrite.js`) and extensionless (`./DomUtils`, `./auth`). The Vite/TS config uses `"moduleResolution": "bundler"`, so both work. Follow existing pattern in each file.
 - **DOM access**: Prefer typed helpers from `DomUtils.ts` (`getInputById`, `getDivById`, `getButtonById`). These throw if the element is missing, which is useful for catching typos but can crash if elements are conditionally rendered.
 - **HTML strings**: wrap every stored or remote value in `escapeHtml()` before putting it into `innerHTML`. Parse shared days with `parseSharedEntries()`.
+- **Lists and limits**: read lists with `listAllRows()` (a single request is capped). Send `null` to clear a stored field. A numeric limit lives in both `index.html` and `scripts/apply-schema.mjs`.
 - **CSP**: `vite.config.js` adds a policy to builds only, so check new external resources or inline scripts with `npm run preview`. Inline event handlers are blocked.
 - **Error handling**: Most async operations wrap errors in `try/catch`, show `swal` alert to user, and `console.error` details.
 - **Logging**: Uses `console.debug` for successful operations and `console.error` for failures.

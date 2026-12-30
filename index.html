@@ -240,25 +240,25 @@
                 <input type="hidden" id="exerciseIdToUpdate">
                 <div class="form-group">
                     <label for="exerciseName">Exercise Name *</label>
-                    <input type="text" id="exerciseName" placeholder="e.g., Running, Yoga, Weightlifting" required>
+                    <input type="text" id="exerciseName" maxlength="60" placeholder="e.g., Running, Yoga, Weightlifting" required>
                 </div>
                 <div class="form-group exercise-form-row">
                     <div>
                         <label for="exerciseDuration">Duration (min)</label>
-                        <input type="number" id="exerciseDuration" min="0" step="1" inputmode="numeric" pattern="[0-9]*" placeholder="Minutes">
+                        <input type="number" id="exerciseDuration" max="1440" min="0" step="1" inputmode="numeric" pattern="[0-9]*" placeholder="Minutes">
                     </div>
                     <div>
                         <label for="exerciseCalories">Calories Burned</label>
-                        <input type="number" id="exerciseCalories" min="0" step="1" inputmode="numeric" pattern="[0-9]*" placeholder="Calories">
+                        <input type="number" id="exerciseCalories" max="20000" min="0" step="1" inputmode="numeric" pattern="[0-9]*" placeholder="Calories">
                     </div>
                     <div>
                         <label for="exerciseDistance">Distance (km)</label>
-                        <input type="number" id="exerciseDistance" min="0" step="0.01" placeholder="Kilometers">
+                        <input type="number" id="exerciseDistance" max="1000" min="0" step="0.01" placeholder="Kilometers">
                     </div>
                 </div>
                 <div class="form-group">
                     <label for="exerciseObservations">Observations</label>
-                    <textarea id="exerciseObservations" rows="3" placeholder="Notes about the workout..."></textarea>
+                    <textarea id="exerciseObservations" maxlength="1000" rows="3" placeholder="Notes about the workout..."></textarea>
                 </div>
                 <div class="modal-buttons">
                     <button type="button" id="cancelExerciseBtn" class="modal-btn">Cancel</button>
@@ -341,7 +341,7 @@
                     </div>
                     <div class="form-group">
                         <label for="gramAmount">Amount (grams)</label>
-                        <input type="number" id="gramAmount" min="1" step="1" value="100">
+                        <input type="number" id="gramAmount" max="10000" min="1" step="1" value="100">
                     </div>
                 </div>
                 <div class="add-food-form-btn mt-2 ">
@@ -573,11 +573,11 @@
             <form id="settingsForm" class="settings-form">
                 <div class="form-group">
                     <label for="bodyWeight">Body Weight (kg)</label>
-                    <input type="text" id="bodyWeight" placeholder="Body Weight">
+                    <input type="number" id="bodyWeight" min="1" max="500" step="any" placeholder="Body Weight">
                 </div>
                 <div class="form-group">
                     <label for="height">Height (cm)</label>
-                    <input type="number" id="height" placeholder="Height">
+                    <input type="number" id="height" min="30" max="300" step="any" placeholder="Height">
                 </div>
                 <div class="form-group">
                     <label for="bmi">Body Mass Index (BMI)</label>
@@ -665,27 +665,27 @@
                 <form id="goalForm" class="settings-form" style="margin-top: 15px;">
                     <div class="form-group">
                         <label for="goalNameInput">Goal Name</label>
-                        <input type="text" id="goalNameInput" placeholder="e.g. Workout Day" required>
+                        <input type="text" id="goalNameInput" maxlength="60" placeholder="e.g. Workout Day" required>
                     </div>
                     <div class="form-group">
                         <label for="goalCaloriesInput">Daily calorie goal</label>
-                        <input type="number" id="goalCaloriesInput" placeholder="Calories">
+                        <input type="number" id="goalCaloriesInput" min="0" max="100000" step="1" placeholder="Calories">
                     </div>
                     <div class="form-group">
                         <label for="goalProteinInput">Daily protein goal (g)</label>
-                        <input type="number" id="goalProteinInput" placeholder="Proteins in grams">
+                        <input type="number" id="goalProteinInput" min="0" max="10000" step="1" placeholder="Proteins in grams">
                     </div>
                     <div class="form-group">
                         <label for="goalFatInput">Daily fat goal (g)</label>
-                        <input type="number" id="goalFatInput" placeholder="Fat in grams">
+                        <input type="number" id="goalFatInput" min="0" max="10000" step="1" placeholder="Fat in grams">
                     </div>
                     <div class="form-group">
                         <label for="goalCarboInput">Daily carbs goal (g)</label>
-                        <input type="number" id="goalCarboInput" placeholder="Carbs in grams">
+                        <input type="number" id="goalCarboInput" min="0" max="10000" step="1" placeholder="Carbs in grams">
                     </div>
                     <div class="form-group">
                         <label for="goalFiberInput">Daily fiber goal (g)</label>
-                        <input type="number" id="goalFiberInput" placeholder="Fiber in grams">
+                        <input type="number" id="goalFiberInput" min="0" max="10000" step="1" placeholder="Fiber in grams">
                     </div>
                     <input type="hidden" id="editingGoalId" value="">
                     <button type="submit" class="settings-btn">Save Goal</button>

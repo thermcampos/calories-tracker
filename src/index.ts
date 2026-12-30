@@ -200,6 +200,9 @@ function setupBMICalculator() {
   const height = getInputById('height').value;
   
   if (!bodyWeight || !height || parseFloat(height) === 0) {
+    // A BMI left over from removed measurements must not be saved
+    getInputById('bmi').value = '';
+    getInputById('bmiResult').value = '';
     return;
   }
 
@@ -232,11 +235,11 @@ async function handleSaveSettings(e: SubmitEvent) {
   const autoLoadSuggestionsCheckbox = document.getElementById('autoLoadSuggestions') as HTMLInputElement;
 
   const metricsData = {
-    bodyWeight: bodyWeight ? parseFloat(bodyWeight) : undefined,
-    height: height ? parseFloat(height) : undefined,
-    bmi: bmi ? parseFloat(bmi) : undefined,
-    bmiResult: bmiResult ? bmiResult.value : undefined,
-    timezone: timezone || undefined,
+    bodyWeight: bodyWeight ? parseFloat(bodyWeight) : null,
+    height: height ? parseFloat(height) : null,
+    bmi: bmi ? parseFloat(bmi) : null,
+    bmiResult: bmiResult?.value || null,
+    timezone: timezone || null,
     autoLoadSuggestions: autoLoadSuggestionsCheckbox?.checked ?? true,
   };
 
@@ -1194,11 +1197,11 @@ async function handleSaveGoal(e: SubmitEvent) {
 
     const goalData: UserSettings = {
       goalName,
-      caloriesGoal: caloriesGoal ? parseInt(caloriesGoal) : undefined,
-      proteinGoal: proteinGoal ? parseInt(proteinGoal) : undefined,
-      fatGoal: fatGoal ? parseInt(fatGoal) : undefined,
-      carboGoal: carboGoal ? parseInt(carboGoal) : undefined,
-      fiberGoal: fiberGoal ? parseInt(fiberGoal) : undefined,
+      caloriesGoal: caloriesGoal ? parseInt(caloriesGoal) : null,
+      proteinGoal: proteinGoal ? parseInt(proteinGoal) : null,
+      fatGoal: fatGoal ? parseInt(fatGoal) : null,
+      carboGoal: carboGoal ? parseInt(carboGoal) : null,
+      fiberGoal: fiberGoal ? parseInt(fiberGoal) : null,
     };
 
     if (editingGoalId) {
@@ -1946,7 +1949,8 @@ const updateFood = async () => {
   }
 
   const foodId = getInputById('foodIdToUpdate').value;
-  const grams: number = parseFloat(gramAmount.value);
+  const grams = readGrams(gramAmount.value);
+  if (grams === null) return;
   const foodData: FoodItem = getFoodItemByName(selectedFood.name);
 
   // Current date, with timezone
@@ -2052,6 +2056,17 @@ const persistNewFoodEntryNow = async (entry: FoodStorage): Promise<boolean> => {
   }
 }
 
+// Matches the input's min and max and the database column (scripts/apply-schema.mjs)
+const MAX_GRAMS = 10000;
+
+// Whole grams within range, or null after telling the user
+function readGrams(value: string): number | null {
+  const grams = Math.round(Number(value));
+  if (grams >= 1 && grams <= MAX_GRAMS) return grams;
+  swal('Hey!', `Enter an amount between 1 and ${MAX_GRAMS} grams`, 'error');
+  return null;
+}
+
 const addFood = async () => {
   if (!currentUser) {
     swal('Hey!', 'Please log in to add food entries.', 'info');
@@ -2065,7 +2080,8 @@ const addFood = async () => {
     return;
   }
 
-  const grams: number = parseFloat(gramAmount.value);
+  const grams = readGrams(gramAmount.value);
+  if (grams === null) return;
   const foodData: FoodItem = getFoodItemByName(selectedFood.name);
 
   // Current date, with timezone
@@ -2722,10 +2738,10 @@ async function handleSaveExercise(e: SubmitEvent) {
 
   const entry: ExerciseEntry = {
     name,
-    duration: duration ? parseInt(duration, 10) : undefined,
-    calories: calories ? parseInt(calories, 10) : undefined,
-    distance: distance ? parseFloat(distance) : undefined,
-    observations: observations || undefined,
+    duration: duration ? parseInt(duration, 10) : null,
+    calories: calories ? parseInt(calories, 10) : null,
+    distance: distance ? parseFloat(distance) : null,
+    observations: observations || null,
     date: date.split('T')[0],
   };
 

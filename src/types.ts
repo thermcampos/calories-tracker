@@ -23,18 +23,18 @@ export type FoodStorage = {
 
 export type UserSettings = {
   id?: string;
-  caloriesGoal?: number;
-  proteinGoal?: number;
-  fatGoal?: number;
-  carboGoal?: number;
-  fiberGoal?: number;
-  bodyWeight?: number;
-  height?: number;
-  bmi?: number;
-  bmiResult?: string;
+  caloriesGoal?: number | null;
+  proteinGoal?: number | null;
+  fatGoal?: number | null;
+  carboGoal?: number | null;
+  fiberGoal?: number | null;
+  bodyWeight?: number | null;
+  height?: number | null;
+  bmi?: number | null;
+  bmiResult?: string | null;
   goalName?: string;
   isActive?: boolean;
-  timezone?: string;
+  timezone?: string | null;
   autoLoadSuggestions?: boolean;
   preWorkoutTime?: string;
   updatedAt?: string;
@@ -91,10 +91,10 @@ export type RegularItem = {
 export type ExerciseEntry = {
   id?: string;
   name: string;
-  duration?: number;
-  calories?: number;
-  distance?: number;
-  observations?: string;
+  duration?: number | null;
+  calories?: number | null;
+  distance?: number | null;
+  observations?: string | null;
   date: string;
   userId?: string;
 };

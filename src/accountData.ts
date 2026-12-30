@@ -5,6 +5,7 @@ import {
   DATABASE_ID,
   EXERCISE_ENTRIES_COLLECTION_ID,
   FOOD_ENTRIES_COLLECTION_ID,
+  listAllRows,
   REGULAR_ITEMS_COLLECTION_ID,
   SHARED_DAYS_COLLECTION_ID,
   USER_SETTINGS_COLLECTION_ID,
@@ -12,7 +13,6 @@ import {
 import { clearNutritionCache } from './claudeService';
 import { clearCachedUser } from './userCache';
 
-const PAGE_SIZE = 500;
 // The most operations a transaction takes on the free plan
 const DELETE_BATCH_SIZE = 100;
 
@@ -27,23 +27,10 @@ const USER_TABLES = {
 };
 
 async function listOwnRows(collectionId: string, userId: string) {
-  const rows: Record<string, unknown>[] = [];
-  let cursor: string | undefined;
-  do {
-    const response = await databases.listDocuments(DATABASE_ID, collectionId, [
-      Query.equal('userId', userId),
-      Query.limit(PAGE_SIZE),
-      ...(cursor ? [Query.cursorAfter(cursor)] : []),
-    ]);
-    for (const document of response.documents) {
-      // Appwrite's internal IDs and permissions are not the user's data
-      const { $permissions: _p, $databaseId: _d, $collectionId: _c, $sequence: _s, ...row } =
-        document as unknown as Record<string, unknown>;
-      rows.push(row);
-    }
-    cursor = response.documents.length === PAGE_SIZE ? response.documents[PAGE_SIZE - 1].$id : undefined;
-  } while (cursor);
-  return rows;
+  const documents = await listAllRows(collectionId, [Query.equal('userId', userId)]);
+  // Appwrite's internal IDs and permissions are not the user's data
+  return documents.map(({ $permissions: _p, $databaseId: _d, $collectionId: _c, $sequence: _s, ...row }) =>
+    row as Record<string, unknown>);
 }
 
 // Everything stored about the logged-in user
