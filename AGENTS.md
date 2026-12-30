@@ -133,7 +133,7 @@ Each entry is stored in Appwrite with `time` (HH:MM) and `date` (YYYY-MM-DD). Th
 
 ### Macro filter
 
-The Protein, Fat and Carbs cards filter the food log to foods whose main macro (most calories, `src/macros.ts`) matches. It only hides cards: the day's calories and alkaline share are read back from the DOM, so filtered cards must stay in it.
+The Protein, Fat and Carbs cards filter the food log to foods whose main macro (most grams, `src/macros.ts`) matches. It only hides cards: the day's calories and alkaline share are read back from the DOM, so filtered cards must stay in it.
 
 ### Calendar
 
