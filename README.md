@@ -59,7 +59,7 @@ https://calories-tracker.lightroasted.vps-kinghost.net
 ## 🚀 Getting Started
 
 ### Prerequisites
-- Node.js (v14 or higher)
+- Node.js 22.12 or higher
 - NPM or Yarn package manager
 - Appwrite server instance (cloud or self-hosted)
 
@@ -71,13 +71,17 @@ VITE_APPWRITE_PROJECT_ID=your_project_id
 VITE_APPWRITE_DBID=your_database_id
 VITE_APPWRITE_FOODENTRIESID=your_food_entries_collection_id
 VITE_APPWRITE_USERSETTINGSID=your_user_settings_collection_id
+VITE_APPWRITE_SHAREDDAYSID=your_shared_days_collection_id
+VITE_APPWRITE_EXERCISEENTRIESID=your_exercise_entries_collection_id
+VITE_APPWRITE_REGULARITEMSID=your_regular_items_collection_id
+VITE_APPWRITE_NUTRITIONFUNCTIONID=your_nutrition_function_id
 ```
 
 ### Installation
 
 1. **Clone the repository**
    ```bash
-   git clone https://lightroasted.vps-kinghost.net/rmcampos/calories-tracker.git
+   git clone https://github.com/thermcampos/calories-tracker.git
    cd calories-tracker
    ```
 
@@ -87,7 +91,7 @@ VITE_APPWRITE_USERSETTINGSID=your_user_settings_collection_id
    ```
 
 3. **Set up environment variables**
-   - Copy `.env.example` to `.env`
+   - Copy `src/.env.example` to `.env`
    - Configure your Appwrite credentials
 
 4. **Start development server**
@@ -108,20 +112,48 @@ npm run build
 npm run preview
 ```
 
+## 🚢 Deployment
+
+Every push to `main` (or a manual run of the workflow) builds a Docker image with the Doppler
+`prd` values, pushes it to `ghcr.io/thermcampos/calories-tracker` and asks Dokploy to deploy it
+([.github/workflows/deploy.yml](.github/workflows/deploy.yml)).
+
+### One-time setup
+
+Do this before the first run:
+
+1. GitHub repository secrets (Settings → Secrets and variables → Actions):
+
+   | Secret | Value |
+   |--------|-------|
+   | `DOPPLER_SVC_TOKEN` | Doppler service token for the `prd` config |
+   | `DOKPLOY_URL` | Address of the Dokploy panel |
+   | `DOKPLOY_API_KEY` | API key generated in Dokploy |
+   | `DOKPLOY_APPLICATION_ID` | ID of the application below |
+
+2. In Dokploy, create an application with the **Docker** provider, image
+   `ghcr.io/thermcampos/calories-tracker:latest`, and a domain with HTTPS pointing to container
+   port `80`.
+3. GHCR packages start private, so give that application registry credentials: registry `ghcr.io`,
+   your GitHub user and a personal access token (classic) with `read:packages`.
+4. In the production Appwrite project, add the domain's hostname as a web platform. Without it,
+   login and the password reset links fail.
+
+The first run publishes the image even if Dokploy cannot deploy it yet, so it can be run again.
+
 ## 📁 Project Structure
 
 ```
 calories-tracker/
-├── src/
-│   ├── index.ts           # Main application entry point
-│   ├── types.ts           # TypeScript type definitions
-│   ├── appwrite.ts        # Appwrite client and database functions
-│   ├── foodDatabase.ts    # Local food database
-│   └── HtmlUtil.ts        # DOM utility functions
-├── assets/
-│   └── manifest.json      # PWA manifest
-├── vite.config.js         # Vite configuration
-├── package.json           # Project dependencies and scripts
+├── src/                   # TypeScript application
+├── functions/             # Appwrite Functions
+├── scripts/               # Maintenance scripts and their docs
+├── public/assets/         # PWA icons
+├── index.html             # App markup
+├── legal.html             # Terms and Privacy Notice
+├── vite.config.js         # Vite and PWA configuration
+├── Dockerfile             # Production image
+├── nginx.conf             # Web server configuration
 └── README.md              # Project documentation
 ```
 
@@ -181,7 +213,7 @@ This project is licensed under the ISC License - see the LICENSE file for detail
 
 - **Barcode Scanning**: Add foods by scanning barcodes
 - **Meal Planning**: Plan meals in advance
-- **Export Data**: Export nutritional data to CSV/PDF
+- **Export to CSV/PDF**: More export formats
 - **Social Features**: Share progress with friends
 - **Recipe Database**: Create and track custom recipes
 - **Weight Tracking**: Monitor weight alongside nutrition

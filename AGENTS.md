@@ -7,8 +7,8 @@ Food Tracker is a client-side PWA for tracking daily food intake, calories, and 
 - **Stack**: TypeScript, Vite, vanilla HTML/CSS, no framework.
 - **Backend**: Appwrite (auth + document DB).
 - **AI**: Anthropic Claude SDK (`@anthropic-ai/sdk`), used only inside the `nutrition-info` Appwrite Function (`functions/nutrition-info`). The frontend never holds the API key.
-- **Deployment**: Static build (`dist/`) deployed to GitHub Pages.
-- **Live URL**: https://thermcampos.github.io/calories-tracker/
+- **Deployment**: Docker image (nginx serving `dist/`), pushed to GHCR and run by Dokploy on our own VPS. The app is served at `/`.
+- **Live URL**: https://calories-tracker.lightroasted.vps-kinghost.net
 
 ---
 
@@ -21,7 +21,7 @@ Food Tracker is a client-side PWA for tracking daily food intake, calories, and 
 | `npm run preview` | Preview the production build locally. |
 | `scripts/package-function.sh` | Package the Appwrite Functions into `dist-functions/` for manual deploy. |
 | `node --env-file=delete.env scripts/delete-user.mjs` | List blocked accounts awaiting removal; pass an email to delete one (see `scripts/delete-user.mjs`). |
-| `node --env-file=delete.env scripts/invite-user.mjs <email> <name>` | Create an account for an invited person (see `scripts/invite-user.md`). |
+| `node --env-file=delete.env scripts/invite-user.mjs <email> <name>` | Create an account for an invited person Needs `APP_URL` (see `scripts/invite-user.md`). |
 | `node --env-file=schema.env scripts/apply-schema.mjs` | Show, or with `--yes` apply, column limits and indexes (see `scripts/apply-schema.md`). |
 | `node scripts/backup/backup.mjs` | Back up all tables and users (see `scripts/backup/README.md`). |
 
@@ -61,21 +61,24 @@ calories-tracker/
 │   ├── state.ts           # Global mutable appState object
 │   ├── foodDatabase.ts    # Hardcoded local food array (per 100g, Brazilian names)
 │   ├── claudeService.ts   # Calls the nutrition-info function + localStorage cache
-│   ├── dateUtils.ts       # Timezone-aware current date via timeapi.io
-│   ├── DomUtils.ts        # Typed DOM getters that throw if element missing
+│   ├── utils/             # dateUtils.ts (timezone-aware date via timeapi.io), domUtils.ts (typed DOM getters)
 │   ├── Utils.ts           # UI helpers: loading, mobile menu, search nav, icons
 │   └── vite-env.d.ts      # Vite client types
 ├── index.html             # Single-page markup (auth modal, landing, app content, settings)
 ├── style.css              # Main styles
 ├── auth.css               # Auth-related styles
 ├── settings.css           # Settings page styles
-├── assets/                # PWA icons (many sizes)
+├── public/assets/         # PWA icons (many sizes)
+├── legal.html             # Terms and Privacy Notice (second build entry)
 ├── vite.config.js         # Vite + PWA plugin config
 ├── package.json
 ├── tsconfig.json
+├── Dockerfile             # Builds the app, serves dist/ with nginx on port 80
+├── nginx.conf             # Cache and security headers, access log without query strings
+├── .dockerignore          # Allowlist: a new top-level file the build needs must be added
 └── .github/workflows/
     ├── ci.yml             # PR build check
-    └── deploy.yml         # Build + rsync deploy on push to main
+    └── deploy.yml         # Image build, push to GHCR and Dokploy deploy on push to main
 ```
 
 ---
@@ -179,10 +182,10 @@ The Protein, Fat and Carbs cards filter the food log to foods whose main macro (
 
 ### Password reset and email verification (`src/accountEmails.ts`)
 
-- Appwrite emails a link back to the app with `?action=recover|verify&userId&secret`. The link's host must be a web platform in that Appwrite project.
+- Appwrite emails a link back to the app with `?action=recover|verify&userId&secret`. The link points at the host the app is served from, which must be a web platform in that Appwrite project.
 - Verification is asked for, not enforced: unverified users see a notice and can use the app.
 
-### Timezone Handling (`src/dateUtils.ts`)
+### Timezone Handling (`src/utils/dateUtils.ts`)
 
 - If the user sets a timezone in settings, `getCurrentDate()` fetches the current date from `timeapi.io` for that timezone.
 - Falls back to browser local time if the API fails or no timezone is set.
@@ -193,15 +196,17 @@ The Protein, Fat and Carbs cards filter the food log to foods whose main macro (
 ## Build / Deploy
 
 - **CI** (`.github/workflows/ci.yml`): On PRs to `main`, builds, type-checks, lints and runs `scripts/quality-gate.sh`, all against the Doppler `dev` config (secret `DOPPLER_SVC_TOKEN_DEV`).
-- **Deploy** (`.github/workflows/deploy.yml`): On push to `main` or `workflow_dispatch`, builds with the Doppler `prd` config and publishes `dist/` to GitHub Pages.
-- New `VITE_*` vars must be added to both Doppler configs, not just `.env`.
+- **Deploy** (`.github/workflows/deploy.yml`): On push to `main` or `workflow_dispatch`, builds the image with the Doppler `prd` config, pushes `ghcr.io/thermcampos/calories-tracker` (tags `latest` and the commit SHA) and calls Dokploy's `/api/application.deploy`. A successful run means Dokploy accepted the request, not that the new version is live.
+- **Secrets**: `DOPPLER_SVC_TOKEN`, `DOKPLOY_URL`, `DOKPLOY_API_KEY`, `DOKPLOY_APPLICATION_ID`. One-time server setup is in `README.md`, under Deployment.
+- **Image**: `VITE_*` values are build arguments, fixed at build time. nginx sends the cache headers and `frame-ancestors`; the rest of the CSP is the meta tag from `vite.config.js`.
+- New `VITE_*` vars must be added to both Doppler configs, `Dockerfile` (`ARG`) and `deploy.yml` (`--build-arg`), not just `.env`.
 
 ---
 
 ## Code Conventions
 
 - **Imports**: Mix of `.js` extensions (`./types.js`, `./appwrite.js`) and extensionless (`./DomUtils`, `./auth`). The Vite/TS config uses `"moduleResolution": "bundler"`, so both work. Follow existing pattern in each file.
-- **DOM access**: Prefer typed helpers from `DomUtils.ts` (`getInputById`, `getDivById`, `getButtonById`). These throw if the element is missing, which is useful for catching typos but can crash if elements are conditionally rendered.
+- **DOM access**: Prefer typed helpers from `utils/domUtils.ts` (`getInputById`, `getDivById`, `getButtonById`). These throw if the element is missing, which is useful for catching typos but can crash if elements are conditionally rendered.
 - **HTML strings**: wrap every stored or remote value in `escapeHtml()` before putting it into `innerHTML`. Parse shared days with `parseSharedEntries()`.
 - **Lists and limits**: read lists with `listAllRows()` (a single request is capped). Send `null` to clear a stored field. A numeric limit lives in both `index.html` and `scripts/apply-schema.mjs`.
 - **CSP**: `vite.config.js` adds a policy to builds only, so check new external resources or inline scripts with `npm run preview`. Inline event handlers are blocked.
