@@ -571,7 +571,7 @@
         <div class="container">
             <h1>⚙️ Settings</h1>
 
-            <div class="date-display">Body Metrics</div>
+            <h2 class="settings-title">Body Metrics</h2>
 
             <form id="settingsForm" class="settings-form">
                 <div class="form-group">
@@ -656,7 +656,8 @@
                 <button type="submit" class="settings-btn">Save</button>
             </form>
 
-            <div class="date-display" style="margin-top: 40px;">Nutrition Goals</div>
+            <h2 class="settings-title">Nutrition Goals</h2>
+            <p class="settings-help">Set calorie and macro targets for different kinds of day, such as a workout day, a rest day or an intense workout day. Select a goal and Home shows its targets so you can track them.</p>
 
             <div id="goalsContainer">
                 <!-- Dynamically rendered list of goals -->
@@ -696,7 +697,8 @@
                 </form>
             </div>
 
-            <div class="date-display" style="margin-top: 40px;">Workout Time</div>
+            <h2 class="settings-title">Workout Time</h2>
+            <p class="settings-help">Choose where the Pre-Workout group sits in your day. <strong>Before</strong> is the meal that follows your workout, and <strong>After</strong> is the meal that precedes it. If you train before your first meal or after your last, fill in only the side that has a meal.</p>
 
             <form id="workoutTimeForm" class="settings-form" style="margin-top: 15px;">
                 <div class="form-group">
@@ -726,35 +728,21 @@
                 <button type="submit" class="settings-btn">Save Workout Time</button>
             </form>
 
-            <div class="date-display" style="margin-top: 40px;">Regular Items</div>
+            <h2 class="settings-title">Regular Items</h2>
+            <p class="settings-help">Foods you eat every day. Tick "Repeat daily" when adding a food, and it appears greyed out in the same meal of today until you log it. It counts only once you tap Add. To skip it, leave it as it is.</p>
 
             <div id="regularItemsContainer">
                 <!-- Dynamically rendered list of regular items -->
             </div>
 
-            <div class="date-display" style="margin-top: 40px;">Shared Links</div>
+            <h2 class="settings-title">Shared Links</h2>
+            <p class="settings-help">Share creates a link to everything logged on a day, to send to a nutritionist or a friend. The link shows the day as it was when you shared it, so later changes are not included. Anyone with the link can see it and your name. Links expire after 30 days, and you can revoke them sooner.</p>
 
             <div id="sharedLinksContainer">
                 <!-- Dynamically rendered list of share links -->
             </div>
 
-            <div class="date-display" style="margin-top: 40px;">AI Nutrition Cache</div>
-
-            <div class="cache-info-section">
-                <div class="cache-stats">
-                    <div class="cache-stat-item">
-                        <span class="cache-stat-label">Cached Items:</span>
-                        <span class="cache-stat-value" id="cacheItemCount">0</span>
-                    </div>
-                    <div class="cache-stat-item">
-                        <span class="cache-stat-label">Cache Size:</span>
-                        <span class="cache-stat-value" id="cacheSize">0 KB</span>
-                    </div>
-                </div>
-                <button type="button" id="clearCacheBtn" class="settings-btn clear-cache-btn">Clear Cache</button>
-            </div>
-
-            <div class="date-display" style="margin-top: 40px;">Your Data</div>
+            <h2 class="settings-title">Your Data</h2>
 
             <div class="cache-info-section">
                 <p class="account-data-text">Download everything stored about you as a JSON file.</p>

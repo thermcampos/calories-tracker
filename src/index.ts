@@ -39,7 +39,7 @@ import {
 import { showAuthForms, showLoginForm, hideAuthForms, closeAuthModal, setupShowPassword } from './auth';
 import { appState } from "./state";
 import { parseSharedEntries } from './sharedEntries';
-import { getNutritionInfo, NutritionInfo, clearNutritionCache, getCacheStats } from './claudeService';
+import { getNutritionInfo, NutritionInfo } from './claudeService';
 import { getCurrentDate, type CurrentDateResult } from './utils/dateUtils.js';
 
 // PWA Service Worker Registration
@@ -334,45 +334,6 @@ async function handleSaveWorkoutTime(e: SubmitEvent) {
   }
 }
 
-function updateCacheStats() {
-  try {
-    const stats = getCacheStats();
-    const cacheItemCountEl = document.getElementById('cacheItemCount');
-    const cacheSizeEl = document.getElementById('cacheSize');
-
-    if (cacheItemCountEl) {
-      cacheItemCountEl.textContent = stats.size.toString();
-    }
-
-    if (cacheSizeEl) {
-      cacheSizeEl.textContent = `${stats.sizeInKB} KB`;
-    }
-  } catch (error) {
-    console.error('Error updating cache stats:', error);
-  }
-}
-
-async function handleClearCache() {
-  try {
-    const result = await swal({
-      title: 'Clear Cache?',
-      text: 'This will remove all cached nutrition data. You may need to fetch this data again from the AI.',
-      icon: 'warning',
-      buttons: ['Cancel', 'Clear Cache'],
-      dangerMode: true,
-    });
-
-    if (result) {
-      clearNutritionCache();
-      updateCacheStats();
-      swal('Success', 'Cache cleared successfully!', 'success');
-    }
-  } catch (error) {
-    console.error('Error clearing cache:', error);
-    swal('Error', 'Failed to clear cache', 'error');
-  }
-}
-
 function handleAICheckboxChange(e: Event) {
   const checkbox = e.target as HTMLInputElement;
 
@@ -560,8 +521,6 @@ async function showSettings() {
 
     setView('settings');
 
-    // Update cache statistics display
-    updateCacheStats();
 
     hideLoading();
   } catch (error) {
@@ -1401,9 +1360,6 @@ const setupEventListeners = () => {
   getInputById('height').addEventListener('change', () => {
     setupBMICalculator();
   });
-
-  // Clear cache button
-  getButtonById('clearCacheBtn')?.addEventListener('click', handleClearCache);
 
   // Your data buttons
   getButtonById('exportDataBtn').addEventListener('click', handleExportData);
