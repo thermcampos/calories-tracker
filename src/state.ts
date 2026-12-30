@@ -1,3 +1,4 @@
+import type { Macro } from "./macros";
 import { FoodItem, PreWorkoutTime, RegularItem, SharedDay } from "./types";
 
 interface AppState {
@@ -12,6 +13,7 @@ interface AppState {
   preWorkoutTime?: PreWorkoutTime;
   regularItems: RegularItem[];
   regularItemsLoaded: boolean;
+  macroFilter: Macro | null; // the food log shows only foods of this main macro
 }
 
 export const appState: AppState = {
@@ -24,5 +26,6 @@ export const appState: AppState = {
   userTimezone: '',
   todayDateString: '',
   regularItems: [],
-  regularItemsLoaded: false
+  regularItemsLoaded: false,
+  macroFilter: null
 };

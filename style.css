@@ -292,6 +292,44 @@ h1 {
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
 }
 
+button.macro-filter {
+    width: 100%;
+    border: 2px solid transparent;
+    font: inherit;
+    cursor: pointer;
+}
+
+button.macro-filter:hover:enabled,
+button.macro-filter[aria-pressed="true"] {
+    border-color: #6B8DD6;
+}
+
+button.macro-filter[aria-pressed="true"] {
+    background: rgba(107, 141, 214, 0.25);
+}
+
+button.macro-filter:disabled {
+    cursor: default;
+}
+
+.macro-filter-status {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 15px;
+    color: #b0b0b0;
+}
+
+.macro-filter-status button {
+    padding: 8px 14px;
+    border: 1px solid #6B8DD6;
+    border-radius: 6px;
+    background: transparent;
+    color: #e0e0e0;
+    cursor: pointer;
+}
+
 .nutrition-label {
     font-size: 12px;
     color: #999;

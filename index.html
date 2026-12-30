@@ -294,21 +294,21 @@
             </div>
 
             <div class="nutrition-summary" id="nutritionSummary">
-                <div class="nutrition-item">
+                <button type="button" class="nutrition-item macro-filter" data-macro="protein" aria-pressed="false" title="Show only protein foods">
                     <div class="nutrition-label">Protein (g)</div>
                     <div class="nutrition-value" id="proteinValue">0</div>
                     <div class="nutrition-label hidden" id="proteinGoalText">of 190</div>
-                </div>
-                <div class="nutrition-item">
+                </button>
+                <button type="button" class="nutrition-item macro-filter" data-macro="fat" aria-pressed="false" title="Show only fat foods">
                     <div class="nutrition-label">Fat (g)</div>
                     <div class="nutrition-value" id="fatValue">0</div>
                     <div class="nutrition-label hidden" id="fatGoalText">of 190</div>
-                </div>
-                <div class="nutrition-item">
+                </button>
+                <button type="button" class="nutrition-item macro-filter" data-macro="carbs" aria-pressed="false" title="Show only carbs foods">
                     <div class="nutrition-label">Carbs (g)</div>
                     <div class="nutrition-value" id="carboValue">0</div>
                     <div class="nutrition-label hidden" id="carboGoalText">of 190</div>
-                </div>
+                </button>
                 <div class="nutrition-item">
                     <div class="nutrition-label">Fiber (g)</div>
                     <div class="nutrition-value" id="fiberValue">0</div>
@@ -503,6 +503,10 @@
 
            <div class="section-title">Food Log</div>
                 
+            <div id="macroFilterStatus" class="macro-filter-status hidden">
+                <span id="macroFilterText" role="status"></span>
+                <button type="button" id="clearMacroFilterBtn">Show all</button>
+            </div>
             <div class="food-cards-container" id="foodCardsContainer">
                 <!-- Food cards will be added here -->
             </div>
