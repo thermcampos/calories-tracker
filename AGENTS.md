@@ -196,8 +196,8 @@ The Protein, Fat and Carbs cards filter the food log to foods whose main macro (
 ## Build / Deploy
 
 - **CI** (`.github/workflows/ci.yml`): On PRs to `main`, builds, type-checks, lints and runs `scripts/quality-gate.sh`, all against the Doppler `dev` config (secret `DOPPLER_SVC_TOKEN_DEV`).
-- **Deploy** (`.github/workflows/deploy.yml`): On push to `main` or `workflow_dispatch`, builds the image with the Doppler `prd` config, pushes `ghcr.io/thermcampos/calories-tracker` (tags `latest` and the commit SHA) and calls Dokploy's `/api/application.deploy`. A successful run means Dokploy accepted the request, not that the new version is live.
-- **Secrets**: `DOPPLER_SVC_TOKEN`, `DOKPLOY_URL`, `DOKPLOY_API_KEY`, `DOKPLOY_APPLICATION_ID`. One-time server setup is in `README.md`, under Deployment.
+- **Deploy** (`.github/workflows/deploy.yml`): On push to `main` or `workflow_dispatch`, builds the image with the Doppler `prd` config, pushes `ghcr.io/thermcampos/calories-tracker` (tags `latest` and the commit SHA) and sends a POST to the Dokploy application's deploy webhook. A successful run means Dokploy queued the deployment, not that the new version is live.
+- **Secrets**: `DOPPLER_SVC_TOKEN`, `DOKPLOY_WEBHOOK_URL`. One-time server setup is in `README.md`, under Deployment.
 - **Image**: `VITE_*` values are build arguments, fixed at build time. nginx sends the cache headers and `frame-ancestors`; the rest of the CSP is the meta tag from `vite.config.js`.
 - New `VITE_*` vars must be added to both Doppler configs, `Dockerfile` (`ARG`) and `deploy.yml` (`--build-arg`), not just `.env`.
 

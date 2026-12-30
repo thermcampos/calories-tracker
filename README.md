@@ -127,13 +127,11 @@ Do this before the first run:
    | Secret | Value |
    |--------|-------|
    | `DOPPLER_SVC_TOKEN` | Doppler service token for the `prd` config |
-   | `DOKPLOY_URL` | Address of the Dokploy panel |
-   | `DOKPLOY_API_KEY` | API key generated in Dokploy |
-   | `DOKPLOY_APPLICATION_ID` | ID of the application below |
+   | `DOKPLOY_WEBHOOK_URL` | Deploy webhook URL of the application below (Deployments tab). It contains a token |
 
 2. In Dokploy, create an application with the **Docker** provider, image
    `ghcr.io/thermcampos/calories-tracker:latest`, and a domain with HTTPS pointing to container
-   port `80`.
+   port `80`. Keep **Autodeploy** on, or Dokploy refuses the webhook.
 3. GHCR packages start private, so give that application registry credentials: registry `ghcr.io`,
    your GitHub user and a personal access token (classic) with `read:packages`.
 4. In the production Appwrite project, add the domain's hostname as a web platform. Without it,
