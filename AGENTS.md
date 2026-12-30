@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-Food Tracker is a client-side PWA for tracking daily food intake, calories, and macronutrients. It is a single-page TypeScript application built with Vite, targeting Brazilian Portuguese users. All data is stored in Appwrite (BaaS). The app also uses Anthropic Claude AI, through an Appwrite Function, to fetch detailed nutrition info (vitamins, minerals, benefits) for selected foods, with responses cached in a shared Appwrite collection and in `localStorage`.
+FinePlate is a client-side PWA for tracking daily food intake, calories, and macronutrients. It is a single-page TypeScript application built with Vite, targeting Brazilian Portuguese users. All data is stored in Appwrite (BaaS). The app also uses Anthropic Claude AI, through an Appwrite Function, to fetch detailed nutrition info (vitamins, minerals, benefits) for selected foods, with responses cached in a shared Appwrite collection and in `localStorage`.
 
 - **Stack**: TypeScript, Vite, vanilla HTML/CSS, no framework.
 - **Backend**: Appwrite (auth + document DB).

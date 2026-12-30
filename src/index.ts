@@ -373,7 +373,7 @@ async function handleExportData() {
     await writeQueue;
     const data = await collectAccountData();
     downloadFile(
-      `food-tracker-data_${formatDateForInput(new Date())}.json`,
+      `fineplate-data_${formatDateForInput(new Date())}.json`,
       JSON.stringify(data, null, 2),
       'application/json'
     );
