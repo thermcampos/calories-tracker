@@ -23,7 +23,6 @@ import {
   closeMobileMenu,
   getCleanName,
   getIcon,
-  handleMobileCalendarClick,
   hideLoading,
   hideSearchResults,
   navigateResultsKeyboard,
@@ -243,15 +242,7 @@ async function handleSaveSettings(e: SubmitEvent) {
     autoLoadSuggestions: autoLoadSuggestionsCheckbox?.checked ?? true,
   };
 
-  const previousTimezone = appState.userTimezone;
-  const previousAutoLoadSuggestions = autoLoadSuggestions;
-
-  appState.userTimezone = timezone;
-  autoLoadSuggestions = metricsData.autoLoadSuggestions;
-
-  toggleSettingsView();
-  await selectDate(selectedDate);
-
+  showLoading();
   try {
     const allDocs = await AppwriteDB.getUserSettings();
     const globalDoc = allDocs.find((d: any) => !d.goalName);
@@ -262,14 +253,22 @@ async function handleSaveSettings(e: SubmitEvent) {
       await AppwriteDB.saveUserSettings(metricsData);
     }
   } catch (error) {
-    appState.userTimezone = previousTimezone;
-    autoLoadSuggestions = previousAutoLoadSuggestions;
-    await selectDate(selectedDate);
+    hideLoading();
     console.error('Saving error:', error);
     if (error instanceof Error) {
       swal('Oh no!', 'Saving failed: ' + error.message, 'error');
     }
+    return;
   }
+  hideLoading();
+
+  appState.userTimezone = timezone;
+  // Only a changed preference overrides a panel the user dismissed or loaded
+  if (autoLoadSuggestions !== metricsData.autoLoadSuggestions) {
+    autoLoadSuggestions = metricsData.autoLoadSuggestions;
+    initializeSuggestionsPanel();
+  }
+  await showHome();
 }
 
 function isValidBaseMealPeriod(value: string): value is MealPeriod {
@@ -312,7 +311,6 @@ async function handleSaveWorkoutTime(e: SubmitEvent) {
 
   const previousPreWorkoutTime = appState.preWorkoutTime;
   appState.preWorkoutTime = value;
-  await selectDate(selectedDate);
 
   try {
     const payload = Object.keys(value).length > 0
@@ -329,7 +327,6 @@ async function handleSaveWorkoutTime(e: SubmitEvent) {
     }
   } catch (error) {
     appState.preWorkoutTime = previousPreWorkoutTime;
-    await selectDate(selectedDate);
     console.error('Saving workout time error:', error);
     if (error instanceof Error) {
       swal('Oh no!', 'Saving failed: ' + error.message, 'error');
@@ -473,98 +470,124 @@ async function reloadIfSessionChanged() {
   }
 }
 
-async function toggleSettingsView() {
-  const showSettings = getButtonById('settingsBtn').textContent.includes('Settings');
+function isSettingsOpen(): boolean {
+  return !getDivById('settings-content').classList.contains('hidden');
+}
 
-  if (showSettings) {
-    showLoading();
-
-    try {
-      const allDocs = await AppwriteDB.getUserSettings();
-      const globalSettings = allDocs.find((d: any) => !d.goalName);
-
-      if (globalSettings) {
-        getInputById('bodyWeight').value = globalSettings.bodyWeight ?? '';
-        getInputById('height').value = globalSettings.height ?? '';
-        getInputById('bmi').value = globalSettings.bmi ?? '';
-        getInputById('bmiResult').value = globalSettings.bmiResult ?? '';
-        (document.getElementById('timezone') as HTMLSelectElement).value = globalSettings.timezone ?? '';
-        const autoLoadSuggestionsCheckbox = document.getElementById('autoLoadSuggestions') as HTMLInputElement;
-        if (autoLoadSuggestionsCheckbox) {
-          autoLoadSuggestionsCheckbox.checked = globalSettings.autoLoadSuggestions ?? true;
-        }
-        autoLoadSuggestions = globalSettings.autoLoadSuggestions ?? true;
-        const workoutTime = parsePreWorkoutTime(globalSettings?.preWorkoutTime);
-        (document.getElementById('workoutBefore') as HTMLSelectElement).value = workoutTime.before ?? '';
-        (document.getElementById('workoutAfter') as HTMLSelectElement).value = workoutTime.after ?? '';
-      } else {
-        getInputById('bodyWeight').value = '';
-        getInputById('height').value = '';
-        getInputById('bmi').value = '';
-        getInputById('bmiResult').value = '';
-        (document.getElementById('timezone') as HTMLSelectElement).value = '';
-        const autoLoadSuggestionsCheckbox = document.getElementById('autoLoadSuggestions') as HTMLInputElement;
-        if (autoLoadSuggestionsCheckbox) {
-          autoLoadSuggestionsCheckbox.checked = true;
-        }
-        autoLoadSuggestions = true;
-        (document.getElementById('workoutBefore') as HTMLSelectElement).value = '';
-        (document.getElementById('workoutAfter') as HTMLSelectElement).value = '';
-      }
-
-      const goals: UserSettings[] = allDocs
-        .filter((d: any) => !!d.goalName)
-        .map((d: any) => ({
-          id: d.$id,
-          goalName: d.goalName,
-          isActive: d.isActive,
-          caloriesGoal: d.caloriesGoal,
-          proteinGoal: d.proteinGoal,
-          fatGoal: d.fatGoal,
-          carboGoal: d.carboGoal,
-          fiberGoal: d.fiberGoal,
-        }));
-      renderGoalsList(goals);
-
-      await loadRegularItems();
-      renderRegularItemsList();
-      await loadSharedLinks();
-
-      // Hide goal form if open
-      const goalFormContainer = document.getElementById('goalFormContainer');
-      if (goalFormContainer) goalFormContainer.classList.add('hidden');
-
-      getButtonById('settingsBtn').textContent = '🔙 Back';
-      getButtonById('settingsBtnMobile').textContent = '🔙 Back';
-
-      getDivById('app-content').classList.add('hidden');
-      getDivById('settings-content').classList.remove('hidden');
-
-      // Update cache statistics display
-      updateCacheStats();
-
-      hideLoading();
-    } catch (error) {
-      hideLoading();
-      console.error('Fetching settings failed:', error);
-      if (error instanceof Error) {
-        swal('Oh no!', 'Fetching settings failed: ' + error.message, 'error');
-      }
+function setView(view: 'home' | 'settings') {
+  getDivById('app-content').classList.toggle('hidden', view !== 'home');
+  getDivById('settings-content').classList.toggle('hidden', view !== 'settings');
+  for (const name of ['home', 'settings']) {
+    for (const id of [`${name}Btn`, `${name}BtnMobile`]) {
+      const button = getButtonById(id);
+      if (name === view) button.setAttribute('aria-current', 'page');
+      else button.removeAttribute('aria-current');
     }
   }
-  else {
-    // Regular items may have been removed in settings: refresh pending cards
-    renderFoodEntries(currentFoodEntries);
-    getDivById('app-content').classList.remove('hidden');
-    getDivById('settings-content').classList.add('hidden');
-    getButtonById('settingsBtn').textContent = '⚙️ Settings';
-    getButtonById('settingsBtnMobile').textContent = '⚙️ Settings';
+}
+
+// Reloads the day, so that changed goals, metrics and preferences show
+async function showHome() {
+  setView('home');
+
+  const { date, dateTime } = getCurrentDate(appState.userTimezone);
+  // Another timezone can mean another today: follow it if today was on screen
+  const wasViewingToday = isViewingToday();
+  appState.todayDateString = date;
+
+  // A reload before pending writes land would drop their entries from the screen
+  await writeQueue;
+  await selectDate(wasViewingToday ? dateTime : selectedDate);
+}
+
+async function showSettings() {
+  if (isSettingsOpen()) return;
+
+  showLoading();
+
+  try {
+    const allDocs = await AppwriteDB.getUserSettings();
+    const globalSettings = allDocs.find((d: any) => !d.goalName);
+
+    if (globalSettings) {
+      getInputById('bodyWeight').value = globalSettings.bodyWeight ?? '';
+      getInputById('height').value = globalSettings.height ?? '';
+      getInputById('bmi').value = globalSettings.bmi ?? '';
+      getInputById('bmiResult').value = globalSettings.bmiResult ?? '';
+      (document.getElementById('timezone') as HTMLSelectElement).value = globalSettings.timezone ?? '';
+      const autoLoadSuggestionsCheckbox = document.getElementById('autoLoadSuggestions') as HTMLInputElement;
+      if (autoLoadSuggestionsCheckbox) {
+        autoLoadSuggestionsCheckbox.checked = globalSettings.autoLoadSuggestions ?? true;
+      }
+      const workoutTime = parsePreWorkoutTime(globalSettings?.preWorkoutTime);
+      (document.getElementById('workoutBefore') as HTMLSelectElement).value = workoutTime.before ?? '';
+      (document.getElementById('workoutAfter') as HTMLSelectElement).value = workoutTime.after ?? '';
+    } else {
+      getInputById('bodyWeight').value = '';
+      getInputById('height').value = '';
+      getInputById('bmi').value = '';
+      getInputById('bmiResult').value = '';
+      (document.getElementById('timezone') as HTMLSelectElement).value = '';
+      const autoLoadSuggestionsCheckbox = document.getElementById('autoLoadSuggestions') as HTMLInputElement;
+      if (autoLoadSuggestionsCheckbox) {
+        autoLoadSuggestionsCheckbox.checked = true;
+      }
+      (document.getElementById('workoutBefore') as HTMLSelectElement).value = '';
+      (document.getElementById('workoutAfter') as HTMLSelectElement).value = '';
+    }
+
+    const goals: UserSettings[] = allDocs
+      .filter((d: any) => !!d.goalName)
+      .map((d: any) => ({
+        id: d.$id,
+        goalName: d.goalName,
+        isActive: d.isActive,
+        caloriesGoal: d.caloriesGoal,
+        proteinGoal: d.proteinGoal,
+        fatGoal: d.fatGoal,
+        carboGoal: d.carboGoal,
+        fiberGoal: d.fiberGoal,
+      }));
+    renderGoalsList(goals);
+
+    await loadRegularItems();
+    renderRegularItemsList();
+    await loadSharedLinks();
+
+    // Hide goal form if open
+    const goalFormContainer = document.getElementById('goalFormContainer');
+    if (goalFormContainer) goalFormContainer.classList.add('hidden');
+
+    setView('settings');
+
+    // Update cache statistics display
+    updateCacheStats();
+
+    hideLoading();
+  } catch (error) {
+    hideLoading();
+    console.error('Fetching settings failed:', error);
+    if (error instanceof Error) {
+      swal('Oh no!', 'Fetching settings failed: ' + error.message, 'error');
+    }
   }
+}
+
+async function handleMobileHomeClick() {
+  closeMobileMenu();
+  await showHome();
 }
 
 async function handleMobileSettingsClick() {
   closeMobileMenu();
-  await toggleSettingsView();
+  await showSettings();
+}
+
+// The calendar is on the home view
+async function handleCalendarClick() {
+  closeMobileMenu();
+  if (isSettingsOpen()) await showHome();
+  scrollToCalendarView();
 }
 
 // Resolves once the user has accepted. Declining means leaving: log out or delete the account.
@@ -614,6 +637,7 @@ async function showMainApp() {
 
   if (currentUser) {
     getDivById('userName').textContent = `Welcome, ${currentUser.name}!`;
+    getDivById('userNameMobile').textContent = `Welcome, ${currentUser.name}!`;
     showVerificationNotice(currentUser.emailVerification);
   }
 
@@ -1353,13 +1377,15 @@ const setupEventListeners = () => {
 
   // Desktop header buttons
   getButtonById('logoutBtn').addEventListener('click', handleLogout);
-  getButtonById('settingsBtn').addEventListener('click', toggleSettingsView);
-  getButtonById('calendarBtn').addEventListener('click', scrollToCalendarView);
+  getButtonById('homeBtn').addEventListener('click', showHome);
+  getButtonById('settingsBtn').addEventListener('click', showSettings);
+  getButtonById('calendarBtn').addEventListener('click', handleCalendarClick);
   
   // Mobile header buttons
   getButtonById('logoutBtnMobile').addEventListener('click', handleLogout);
+  getButtonById('homeBtnMobile').addEventListener('click', handleMobileHomeClick);
   getButtonById('settingsBtnMobile').addEventListener('click', handleMobileSettingsClick);
-  getButtonById('calendarBtnMobile').addEventListener('click', handleMobileCalendarClick);
+  getButtonById('calendarBtnMobile').addEventListener('click', handleCalendarClick);
   
   // Mobile menu toggle
   document.getElementById('mobileMenuToggle')?.addEventListener('click', toggleMobileMenu);
@@ -1522,6 +1548,7 @@ async function handleReloadApp() {
   
   try {
     showLoading();
+    setView('home');
     await initTimezone();
     await selectDate(selectedDate);
   } catch (error) {
