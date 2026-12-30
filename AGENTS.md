@@ -21,6 +21,7 @@ Food Tracker is a client-side PWA for tracking daily food intake, calories, and 
 | `npm run preview` | Preview the production build locally. |
 | `scripts/package-function.sh` | Package the Appwrite Functions into `dist-functions/` for manual deploy. |
 | `node --env-file=delete.env scripts/delete-user.mjs` | List blocked accounts awaiting removal; pass an email to delete one (see `scripts/delete-user.mjs`). |
+| `node --env-file=delete.env scripts/invite-user.mjs <email> <name>` | Create an account for an invited person (see `scripts/invite-user.md`). |
 | `node scripts/backup/backup.mjs` | Back up all tables and users (see `scripts/backup/README.md`). |
 
 No test suite, no lint script, no formatter configured.
@@ -89,10 +90,11 @@ calories-tracker/
 
 ### Auth (`src/appwrite.ts`, `src/auth.ts`)
 
-- `AppwriteAuth` class wraps Appwrite `Account` methods (register, login, logout, getCurrentUser, isLoggedIn).
+- `AppwriteAuth` class wraps Appwrite `Account` methods (login, logout, getCurrentUser, isLoggedIn).
 - `AppwriteDB` class wraps Appwrite `Databases` for all collections.
 - The session is checked with the server at startup and when the tab becomes visible; the cached user is trusted only when offline. Logout reloads the page so no user data survives it.
-- `auth.ts` only handles DOM class toggling for showing/hiding login/register forms and the auth modal.
+- Signup is invite-only: the app has no register form, the Appwrite users limit rejects browser signups, and `scripts/invite-user.mjs` creates accounts.
+- `auth.ts` only handles DOM class toggling for the login form and the auth modal.
 
 ### State (`src/state.ts`)
 

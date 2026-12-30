@@ -13,7 +13,7 @@ const linkTo = (action: 'recover' | 'verify') =>
 
 const messageOf = (error: unknown) => error instanceof Error ? error.message : String(error);
 
-export async function sendVerificationEmail() {
+async function sendVerificationEmail() {
   await account.createEmailVerification({ url: linkTo('verify') });
 }
 

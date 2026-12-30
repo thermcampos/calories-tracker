@@ -60,18 +60,6 @@ async function verifySession(): Promise<Models.User<Record<string, unknown>> | n
 
 // Auth helper functions
 export class AppwriteAuth {
-  // Register new user
-  static async register(email: string, password: string, name: string) {
-    try {
-      const response = await account.create('unique()', email, password, name);
-      console.debug('User registered:', response);
-      return response;
-    } catch (error) {
-      console.error('Registration error:', error);
-      throw error;
-    }
-  }
-
   // Login user
   static async login(email: string, password: string) {
     try {
