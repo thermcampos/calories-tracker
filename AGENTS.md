@@ -8,7 +8,7 @@ Food Tracker is a client-side PWA for tracking daily food intake, calories, and 
 - **Backend**: Appwrite (auth + document DB).
 - **AI**: Anthropic Claude SDK (`@anthropic-ai/sdk`), used only inside the `nutrition-info` Appwrite Function (`functions/nutrition-info`). The frontend never holds the API key.
 - **Deployment**: Docker image (nginx serving `dist/`), pushed to GHCR and run by Dokploy on our own VPS. The app is served at `/`.
-- **Live URL**: https://calories-tracker.lightroasted.vps-kinghost.net
+- **Live URL**: https://fineplate.app
 
 ---
 
@@ -21,7 +21,7 @@ Food Tracker is a client-side PWA for tracking daily food intake, calories, and 
 | `npm run preview` | Preview the production build locally. |
 | `scripts/package-function.sh` | Package the Appwrite Functions into `dist-functions/` for manual deploy. |
 | `node --env-file=delete.env scripts/delete-user.mjs` | List blocked accounts awaiting removal; pass an email to delete one (see `scripts/delete-user.mjs`). |
-| `node --env-file=delete.env scripts/invite-user.mjs <email> <name>` | Create an account for an invited person Needs `APP_URL` (see `scripts/invite-user.md`). |
+| `node --env-file=delete.env scripts/invite-user.mjs <email> <name>` | Create an account for an invited person. Needs `APP_URL` (see `scripts/invite-user.md`). |
 | `node --env-file=schema.env scripts/apply-schema.mjs` | Show, or with `--yes` apply, column limits and indexes (see `scripts/apply-schema.md`). |
 | `node scripts/backup/backup.mjs` | Back up all tables and users (see `scripts/backup/README.md`). |
 
