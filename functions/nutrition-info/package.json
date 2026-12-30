@@ -2,7 +2,7 @@
   "name": "nutrition-info",
   "version": "1.0.0",
   "private": true,
-  "description": "Appwrite Function: AI nutrition info for the calories tracker, with a shared cache",
+  "description": "Appwrite Function: AI nutrition info for FinePlate, with a shared cache",
   "type": "module",
   "main": "src/main.js",
   "engines": {

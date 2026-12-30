@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - Hosting moved from GitHub Pages to our own server. The app now lives at https://fineplate.app: log in again there and reinstall the installed app.
+- The app is now called FinePlate (it was Food Tracker), and the header shows the name alone.
 
 ### Security
 - The Anthropic API key is no longer shipped in the frontend bundle (`VITE_CLAUDE_API_KEY` removed).

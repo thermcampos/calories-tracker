@@ -28,7 +28,7 @@ async function main() {
 
   console.log(`Account created in project ${client.projectId}. Send this to ${name}:
 
-You are invited to Food Tracker: ${APP_URL}
+You are invited to FinePlate: ${APP_URL}
 Choose Login, then "Forgot password?", and enter ${email}.
 We will email you a link to set your password.`);
 }

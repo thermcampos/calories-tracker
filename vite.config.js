@@ -56,8 +56,8 @@ export default defineConfig({
 
       manifest: {
         id: '/',
-        name: 'Food Tracker - Daily Calorie Tracker',
-        short_name: 'Food Tracker',
+        name: 'FinePlate - Daily Calorie Tracker',
+        short_name: 'FinePlate',
         description: 'Track your nutrition, transform your health. Monitor calories, protein, fat, carbs, and fiber for every meal.',
         theme_color: '#121212',
         background_color: '#121212',
