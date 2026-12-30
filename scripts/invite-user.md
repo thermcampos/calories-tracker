@@ -11,7 +11,7 @@ Signup is closed. Only the maintainer creates accounts.
 3. Add the public address of that project's app to `delete.env`:
 
    ```bash
-   APP_URL=https://calories-tracker.lightroasted.vps-kinghost.net
+   APP_URL=https://fineplate.app
    ```
 
 ## Invite

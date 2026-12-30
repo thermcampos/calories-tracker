@@ -6,7 +6,7 @@ A modern, responsive web application for tracking daily food intake, calories, a
 
 ## Live
 
-https://calories-tracker.lightroasted.vps-kinghost.net
+https://fineplate.app
 
 ## ✨ Features
 
@@ -130,11 +130,11 @@ Do this before the first run:
    | `DOKPLOY_WEBHOOK_URL` | Deploy webhook URL of the application below (Deployments tab). It contains a token |
 
 2. In Dokploy, create an application with the **Docker** provider, image
-   `ghcr.io/thermcampos/calories-tracker:latest`, and a domain with HTTPS pointing to container
+   `ghcr.io/thermcampos/calories-tracker:latest`, and the domain `fineplate.app` with HTTPS, pointing to container
    port `80`. Keep **Autodeploy** on, or Dokploy refuses the webhook.
 3. GHCR packages start private, so give that application registry credentials: registry `ghcr.io`,
    your GitHub user and a personal access token (classic) with `read:packages`.
-4. In the production Appwrite project, add the domain's hostname as a web platform. Without it,
+4. In the production Appwrite project, add `fineplate.app` as a web platform. Without it,
    login and the password reset links fail.
 
 The first run publishes the image even if Dokploy cannot deploy it yet, so it can be run again.

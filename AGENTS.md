@@ -8,7 +8,7 @@ Food Tracker is a client-side PWA for tracking daily food intake, calories, and 
 - **Backend**: Appwrite (auth + document DB).
 - **AI**: Anthropic Claude SDK (`@anthropic-ai/sdk`), used only inside the `nutrition-info` Appwrite Function (`functions/nutrition-info`). The frontend never holds the API key.
 - **Deployment**: Docker image (nginx serving `dist/`), pushed to GHCR and run by Dokploy on our own VPS. The app is served at `/`.
-- **Live URL**: https://calories-tracker.lightroasted.vps-kinghost.net
+- **Live URL**: https://fineplate.app
 
 ---
 
@@ -21,7 +21,7 @@ Food Tracker is a client-side PWA for tracking daily food intake, calories, and 
 | `npm run preview` | Preview the production build locally. |
 | `scripts/package-function.sh` | Package the Appwrite Functions into `dist-functions/` for manual deploy. |
 | `node --env-file=delete.env scripts/delete-user.mjs` | List blocked accounts awaiting removal; pass an email to delete one (see `scripts/delete-user.mjs`). |
-| `node --env-file=delete.env scripts/invite-user.mjs <email> <name>` | Create an account for an invited person Needs `APP_URL` (see `scripts/invite-user.md`). |
+| `node --env-file=delete.env scripts/invite-user.mjs <email> <name>` | Create an account for an invited person. Needs `APP_URL` (see `scripts/invite-user.md`). |
 | `node --env-file=schema.env scripts/apply-schema.mjs` | Show, or with `--yes` apply, column limits and indexes (see `scripts/apply-schema.md`). |
 | `node scripts/backup/backup.mjs` | Back up all tables and users (see `scripts/backup/README.md`). |
 
@@ -196,7 +196,7 @@ The Protein, Fat and Carbs cards filter the food log to foods whose main macro (
 ## Build / Deploy
 
 - **CI** (`.github/workflows/ci.yml`): On PRs to `main`, builds, type-checks, lints and runs `scripts/quality-gate.sh`, all against the Doppler `dev` config (secret `DOPPLER_SVC_TOKEN_DEV`).
-- **Deploy** (`.github/workflows/deploy.yml`): On push to `main` or `workflow_dispatch`, builds the image with the Doppler `prd` config, pushes `ghcr.io/thermcampos/calories-tracker` (tags `latest` and the commit SHA) and sends a POST to the Dokploy application's deploy webhook. A successful run means Dokploy queued the deployment, not that the new version is live.
+- **Deploy** (`.github/workflows/deploy.yml`): On push to `main` or `workflow_dispatch`, in the GitHub `production` environment, builds the image with the Doppler `prd` config, pushes `ghcr.io/thermcampos/calories-tracker` (tags `latest` and the commit SHA) and sends a POST to the Dokploy application's deploy webhook. A successful run means Dokploy queued the deployment, not that the new version is live.
 - **Secrets**: `DOPPLER_SVC_TOKEN`, `DOKPLOY_WEBHOOK_URL`. One-time server setup is in `README.md`, under Deployment.
 - **Image**: `VITE_*` values are build arguments, fixed at build time. nginx sends the cache headers and `frame-ancestors`; the rest of the CSP is the meta tag from `vite.config.js`.
 - New `VITE_*` vars must be added to both Doppler configs, `Dockerfile` (`ARG`) and `deploy.yml` (`--build-arg`), not just `.env`.

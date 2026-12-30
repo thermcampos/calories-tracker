@@ -16,6 +16,9 @@ permissions:
 jobs:
   build-deploy:
     runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://fineplate.app
     permissions:
       contents: read
       packages: write

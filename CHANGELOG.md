@@ -12,7 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `nutrition-info` Appwrite Function: AI nutrition info now goes through a backend function with a cache shared by all users. Moved from Claude Haiku 4.5 to Claude Haiku 5.5.
 
 ### Changed
-- Hosting moved from GitHub Pages to our own server. The app now lives at https://calories-tracker.lightroasted.vps-kinghost.net: log in again there and reinstall the installed app.
+- Hosting moved from GitHub Pages to our own server. The app now lives at https://fineplate.app: log in again there and reinstall the installed app.
 
 ### Security
 - The Anthropic API key is no longer shipped in the frontend bundle (`VITE_CLAUDE_API_KEY` removed).
