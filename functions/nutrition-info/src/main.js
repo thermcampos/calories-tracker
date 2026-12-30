@@ -122,11 +122,17 @@ export default async ({ req, res, log, error }) => {
   // Set by Appwrite only when a logged-in user triggers the execution
   const userId = req.headers['x-appwrite-user-id'];
   if (!userId) {
+    error('Rejected with 401: no x-appwrite-user-id header');
     return res.json({ ok: false, message: 'Authentication required' }, 401);
   }
 
   const { foodName } = readBody(req);
   if (typeof foodName !== 'string' || !FOOD_NAMES.has(foodName)) {
+    // JSON.stringify exposes stray spaces and odd characters; capped because it is user input
+    error(
+      `Rejected with 400: unknown food ${JSON.stringify(foodName)?.slice(0, 120)} ` +
+        `(allowlist has ${FOOD_NAMES.size} foods)`
+    );
     return res.json({ ok: false, message: 'Unknown food' }, 400);
   }
 
@@ -146,11 +152,14 @@ export default async ({ req, res, log, error }) => {
   const databaseId = process.env.APPWRITE_DB_ID;
   const tableId = process.env.APPWRITE_NUTRITION_CACHE_ID;
   const rowId = cacheRowId(foodName);
+  log(`Request for "${foodName}" (cache row ${rowId})`);
 
   // 1. Shared cache
   try {
     const row = await tables.getRow({ databaseId, tableId, rowId });
-    return res.json({ ok: true, cached: true, data: JSON.parse(row.data) });
+    const cached = JSON.parse(row.data);
+    log(`Cache hit for "${foodName}", Claude not called`);
+    return res.json({ ok: true, cached: true, data: cached });
   } catch (err) {
     if (!(err instanceof AppwriteException && err.code === 404)) {
       // Cache trouble shouldn't block the feature: log and fall through to Claude
@@ -159,11 +168,16 @@ export default async ({ req, res, log, error }) => {
   }
 
   // 2. Claude
+  log(`Cache miss for "${foodName}", calling ${MODEL}`);
   let data;
   try {
     data = await askClaude(foodName);
   } catch (err) {
-    error(`Claude call failed for "${foodName}": ${err.message}`);
+    // status and request ID are only set on errors returned by the Anthropic API
+    error(
+      `Claude call failed for "${foodName}": status=${err.status ?? 'none'} ` +
+        `request_id=${err.requestID ?? 'none'} ${err.message}`
+    );
     // Never forward the Anthropic status (a 401 there is our key, not the user's session)
     return res.json({ ok: false, message: 'Failed to get nutrition information' }, err.refusal ? 422 : 502);
   }
