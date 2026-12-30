@@ -22,3 +22,4 @@ backup-*.json.gz
 backup.env
 restore.env
 delete.env
+schema.env
