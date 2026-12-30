@@ -23,11 +23,6 @@ export function scrollToCalendarView() {
   }
 }
 
-export function handleMobileCalendarClick() {
-  closeMobileMenu();
-  scrollToCalendarView();
-}
-
 export function toggleMobileMenu() {
   const mobileMenu = document.getElementById('mobileMenu');
   if (mobileMenu) {
