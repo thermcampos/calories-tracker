@@ -6,14 +6,17 @@
 // Usage: node --env-file=delete.env scripts/invite-user.mjs <email> <name>
 //
 // delete.env is the one used by delete-user.mjs, see scripts/invite-user.md.
+// APP_URL, in delete.env or the environment, is the public address of the app, sent to the person.
 import { createClient } from './backup/appwrite.mjs';
 
-const APP_URL = 'https://thermcampos.github.io/calories-tracker/';
+const APP_URL = process.env.APP_URL;
 
 async function main() {
   const [email, ...words] = process.argv.slice(2);
   const name = words.join(' ').trim();
   if (!email || !name) throw new Error('Usage: invite-user.mjs <email> <name>');
+  // Checked before the account is created: a failure later would leave it without an invitation
+  if (!APP_URL) throw new Error('Missing environment variable: APP_URL');
   const client = createClient();
 
   try {

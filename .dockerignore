@@ -1,0 +1,14 @@
+# Allowlist: only what the build needs, so env files, backups and other local files stay out
+*
+!package.json
+!package-lock.json
+!tsconfig.json
+!vite.config.js
+!nginx.conf
+!index.html
+!legal.html
+!*.css
+!src
+!public
+**/.env*
+**/*.env

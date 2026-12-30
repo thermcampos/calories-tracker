@@ -1,4 +1,4 @@
-name: Build & Deploy to Pages
+name: Build & Deploy to Dokploy
 
 on:
   workflow_dispatch:
@@ -7,58 +7,66 @@ on:
 
 # Allow only one concurrent deployment
 concurrency:
-  group: "pages"
+  group: "deploy"
   cancel-in-progress: false
 
 permissions:
   contents: read
 
-env:
-  APP_FOLDER: "calories-tracker"
-
 jobs:
-  build:
-    runs-on: ubuntu-latest    
+  build-deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+
     steps:
     - name: Checkout
       uses: actions/checkout@v7.0.1
-     
-    - name: Cache npm dependencies
-      uses: actions/cache@v6.1.0
-      with:
-        path: ~/.npm
-        key: ${{ runner.os }}-npm-${{ hashFiles('**/package-lock.json') }}
-        restore-keys: |
-          ${{ runner.os }}-npm
-    
-    - name: Install dependencies
-      run: npm ci
 
     - name: Setup Doppler CLI
       uses: dopplerhq/cli-action@v4
 
-    - name: Build
+    - name: Log in to GHCR
+      uses: docker/login-action@v4.8.0
+      with:
+        registry: ghcr.io
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+
+    # A --build-arg without a value is read from the environment that Doppler provides.
+    # Only the VITE_* values listed here reach the image; the Doppler token does not.
+    - name: Build and push image
       env:
           DOPPLER_TOKEN: ${{ secrets.DOPPLER_SVC_TOKEN }}
-      run: doppler run --project calories-tracker --config prd -- npm run build
+      run: |
+        IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}"
+        doppler run --project calories-tracker --config prd -- docker build \
+          --platform linux/amd64 \
+          --build-arg VITE_APPWRITE_ENDPOINT \
+          --build-arg VITE_APPWRITE_PROJECT_ID \
+          --build-arg VITE_APPWRITE_DBID \
+          --build-arg VITE_APPWRITE_FOODENTRIESID \
+          --build-arg VITE_APPWRITE_USERSETTINGSID \
+          --build-arg VITE_APPWRITE_SHAREDDAYSID \
+          --build-arg VITE_APPWRITE_EXERCISEENTRIESID \
+          --build-arg VITE_APPWRITE_REGULARITEMSID \
+          --build-arg VITE_APPWRITE_NUTRITIONFUNCTIONID \
+          --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+          --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+          --tag "$IMAGE:latest" \
+          --tag "$IMAGE:$GITHUB_SHA" \
+          .
+        docker push "$IMAGE:$GITHUB_SHA"
+        docker push "$IMAGE:latest"
 
-    - name: Upload artifact
-      uses: actions/upload-pages-artifact@v5.0.1
-      with:
-        path: ./dist
-
-  deploy:
-    # Only this job may publish to GitHub Pages
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
-    needs: build
-
-    steps:
-    - name: Deploy to GitHub Pages
-      id: deployment
-      uses: actions/deploy-pages@v5.0.1
+    # A bare POST makes Dokploy pull the application's configured image and restart it.
+    # The URL holds a token: never print it. Dokploy answers some refusals with 301, so
+    # only 2xx passes.
+    - name: Trigger Dokploy deployment
+      env:
+          DOKPLOY_WEBHOOK_URL: ${{ secrets.DOKPLOY_WEBHOOK_URL }}
+      run: |
+        code=$(curl -sS --max-time 60 -o /dev/null -w '%{http_code}' -X POST "$DOKPLOY_WEBHOOK_URL")
+        echo "Dokploy responded with HTTP $code"
+        [[ "$code" == 2?? ]]

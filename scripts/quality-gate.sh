@@ -20,7 +20,7 @@ done
 ENDPOINT="${VITE_APPWRITE_ENDPOINT%/}"
 PROJECT_ID="$VITE_APPWRITE_PROJECT_ID"
 # Appwrite rejects write requests whose Origin isn't a registered web platform.
-ORIGIN="${QG_ORIGIN:-https://thermcampos.github.io}"
+ORIGIN="${QG_ORIGIN:-http://localhost}"
 FOOD="${QG_FOOD:-Abacate}"   # must exist in src/foodDatabase.ts (the function allowlists names)
 
 JAR="$(mktemp)"; OUT="$(mktemp)"; DOC_ID=""

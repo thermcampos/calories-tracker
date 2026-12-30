@@ -1,10 +1,6 @@
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
-const isDev = process.env.VITE_NGROK != undefined;
-const baseUrl = isDev ? '/' : '/calories-tracker/';
-console.log(`baseUrl=${baseUrl}`);
-
 // A build without these would deploy an app that cannot reach Appwrite
 const requireAppwriteEnv = () => ({
   name: 'require-appwrite-env',
@@ -17,7 +13,7 @@ const requireAppwriteEnv = () => ({
 });
 
 // Content Security Policy, added to builds only: the dev server needs inline scripts and a websocket.
-// GitHub Pages cannot send headers, hence a meta tag (which cannot express frame-ancestors).
+// A meta tag cannot express frame-ancestors, so nginx.conf sends that one as a header.
 const contentSecurityPolicy = () => {
   let appwriteOrigin;
   return {
@@ -44,7 +40,6 @@ const contentSecurityPolicy = () => {
 };
 
 export default defineConfig({
-  base: baseUrl,
   include: ['src', 'vite-end.d.ts'],
   build: {
     rolldownOptions: {
@@ -60,7 +55,7 @@ export default defineConfig({
       includeAssets: ['assets/*.png', 'assets/*.ico', 'assets/*.xml'],
 
       manifest: {
-        id: baseUrl,
+        id: '/',
         name: 'Food Tracker - Daily Calorie Tracker',
         short_name: 'Food Tracker',
         description: 'Track your nutrition, transform your health. Monitor calories, protein, fat, carbs, and fiber for every meal.',
@@ -68,36 +63,36 @@ export default defineConfig({
         background_color: '#121212',
         display: 'standalone', // CRITICAL: Enables fullscreen
         orientation: 'portrait',
-        scope: baseUrl,
-        start_url: baseUrl,
+        scope: '/',
+        start_url: '/',
 
         icons: [
           {
-            src: `${baseUrl}assets/apple-icon-180x180.png`,
+            src: '/assets/apple-icon-180x180.png',
             sizes: '180x180',
             type: 'image/png',
             purpose: 'any'
           },
           {
-            src: `${baseUrl}assets/android-icon-192x192.png`,
+            src: '/assets/android-icon-192x192.png',
             sizes: '192x192',
             type: 'image/png',
             purpose: 'any'
           },
           {
-            src: `${baseUrl}assets/android-icon-192x192.png`,
+            src: '/assets/android-icon-192x192.png',
             sizes: '192x192',
             type: 'image/png',
             purpose: 'maskable'
           },
           {
-            src: `${baseUrl}assets/icon-512x512.png`,
+            src: '/assets/icon-512x512.png',
             sizes: '512x512',
             type: 'image/png',
             purpose: 'any'
           },
           {
-            src: `${baseUrl}assets/icon-512x512.png`,
+            src: '/assets/icon-512x512.png',
             sizes: '512x512',
             type: 'image/png',
             purpose: 'maskable'
